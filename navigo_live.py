@@ -1,0 +1,274 @@
+"""Server-side API integration for the existing Navigo Streamlit dashboard."""
+import json
+import os
+import math
+import re
+from html import escape
+from urllib.parse import urlencode, urlsplit
+from urllib.request import Request, urlopen
+
+BASE_URL = os.environ.get('NAVIGO_API_BASE_URL', 'https://navigo-backend-hd2l.onrender.com').rstrip('/')
+# Exact equivalent labels only; broad/combined dashboard concerns require confirmation.
+DIRECT_IDS = {'FEVER':'fever', 'SORE_THROAT':'sore_throat', 'COUGH':'cough',
+              'HEADACHE':'headache', 'TOOTHACHE':'toothache', 'SKIN_RASH':'skin_rash',
+              'EYE_REDNESS':'eye_redness', 'BLURRED_VISION':'blurry_vision',
+              'BLEEDING_GUMS':'bleeding_gums'}
+
+def api_call(path, payload=None):
+    data = None if payload is None else json.dumps(payload).encode('utf-8')
+    request = Request(BASE_URL + path, data=data, headers={'Content-Type':'application/json', 'Accept':'application/json'})
+    with urlopen(request, timeout=75) as response:
+        return json.load(response)
+
+def safe_link(value):
+    if not isinstance(value, str):
+        return None
+    parsed = urlsplit(value)
+    return value if parsed.scheme == 'https' and parsed.netloc and not parsed.username else None
+
+API_ALIASES = {'abdominal_pain': 'STOMACH_ACHE', 'blurry_vision': 'BLURRED_VISION'}
+
+def prepare_symptom_catalog(st, tr, existing):
+    """Automatically fetch public symptom labels, retaining a usable card on failure."""
+    if 'live_catalog' not in st.session_state and not st.session_state.get('catalog_attempted'):
+        st.session_state.catalog_attempted = True
+        try:
+            with st.spinner(tr('Loading Navigo…', '載入 Navigo 中…')):
+                st.session_state.live_catalog = api_call('/api/symptoms?lang=en')['items']
+        except Exception:
+            st.session_state.catalog_error = True
+    if 'live_catalog' not in st.session_state:
+        st.warning(tr('The live service could not connect. You can still fill in your communication card.',
+                      '無法連接即時服務，您仍可填寫溝通小卡。'))
+        if st.button(tr('Retry connection', '重試連線'), key='catalog_retry'):
+            st.session_state.catalog_attempted = False
+            st.rerun()
+        st.session_state.dashboard_api_ids = {}
+        return existing
+    catalog = {}
+    mappings = {}
+    for item in st.session_state.live_catalog:
+        sid = item['symptom_id']
+        code = API_ALIASES.get(sid, sid.upper())
+        icon = existing.get(code, ('', '', '🩺'))[2]
+        catalog[code] = (item['symptom_en'], item['symptom_zh'], icon)
+        mappings[code] = sid
+    catalog['OTHER'] = existing['OTHER']
+    # Retain communication-only legacy selections during a session upgrade.
+    for code in st.session_state.get('dash_selected', []):
+        if code not in catalog and code in existing:
+            catalog[code] = existing[code]
+    st.session_state.dashboard_api_ids = mappings
+    return catalog
+
+def selected_api_ids(st, selected):
+    mappings = st.session_state.get('dashboard_api_ids', {})
+    return ([mappings[c] for c in selected if c in mappings], [c for c in selected if c not in mappings])
+
+def saved_widget(st, name, initial):
+    """Keep values when translated labels or navigation recreate a widget."""
+    storage = 'remember_' + name
+    st.session_state[name] = st.session_state.get(storage, initial)
+    def remember():
+        st.session_state[storage] = st.session_state[name]
+    return remember
+
+def facility_coordinates(facility):
+    if not facility.get('distance_ranking_eligible'):
+        return None
+    try:
+        lat, lon = float(facility['latitude']), float(facility['longitude'])
+        if math.isfinite(lat) and math.isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180:
+            return {'lat': lat, 'lon': lon}
+    except (TypeError, ValueError, KeyError):
+        pass
+    return None
+
+def card_details(facility):
+    """Use the API record, with exact-name supplemental data from the local directory."""
+    details = dict(facility)
+    details['address_zh'] = facility.get('official_address_zh') or facility.get('address_zh') or ''
+    try:
+        from facility_data import get_facilities
+        matches = [f for f in get_facilities() if f.get('name_zh') == facility.get('name_zh')]
+    except ImportError:
+        matches = []
+    if len(matches) == 1:
+        for key in ('phone', 'website_url', 'registration_url', 'source_url', 'last_checked', 'district_en', 'district_zh'):
+            if not details.get(key):
+                details[key] = matches[0].get(key)
+        portals = {'高雄長庚紀念醫院':'https://register.cgmh.org.tw/',
+                   '高雄市立聯合醫院':'https://webreg.kmuh.gov.tw/RSMKMUH/'}
+        if details.get('name_zh') in portals:
+            details['registration_url'] = portals[details['name_zh']]
+    return details
+
+def render_result_cards(st, tr, zh, result):
+    """Render API records using the original dashboard's card design and paired map."""
+    st.markdown('''<style>
+    .st-key-live_result_cards .facility-name-main {font-size:1.05rem;font-weight:750;line-height:1.45;}
+    .st-key-live_result_cards .facility-name-sub {line-height:1.65;}
+    .st-key-live_result_cards a[data-testid="stLinkButton"] {width:100%;}
+    </style>''', unsafe_allow_html=True)
+    cards, area_map = st.columns([1.15, 1.25], gap='medium')
+    items = result.get('items', [])
+    positions = {str(f['facility_id']): facility_coordinates(f) for f in items}
+    focus = st.session_state.get('live_map_focus')
+    if focus not in positions or positions.get(focus) is None:
+        focus = None
+    with cards:
+        with st.container(key='live_result_cards'):
+            for index, raw in enumerate(items):
+                fac = card_details(raw)
+                fid = str(fac['facility_id'])
+                number = (result['page'] - 1) * result.get('page_size', 10) + index + 1
+                district = fac.get('district_zh' if zh else 'district_en')
+                if not district:
+                    match = re.search(r'高雄市([^\s縣市]{1,4}區)', fac['address_zh'])
+                    district = match.group(1) if match else None
+                department_codes = set(fac.get('matched_department_codes', []))
+                tags = [d.get('name_zh' if zh else 'name_en', '') for d in result.get('matched_departments', [])
+                        if d.get('department_code') in department_codes]
+                if district:
+                    tags.insert(0, district)
+                tag_html = ''.join('<span class="facility-tag">' + escape(t) + '</span>' for t in tags if t)
+                registration = safe_link(fac.get('registration_url'))
+                if registration:
+                    tag_html += '<span class="facility-tag tag-online">✓ ' + tr('Online booking', '支援網路掛號') + '</span>'
+                with st.container(border=True):
+                    st.markdown(f'''<div class="facility-header-row">
+                    <div class="facility-badge-num badge-green">{number}</div>
+                    <div><div class="facility-name-main">{escape(fac.get('name_zh' if zh else 'name_en') or fac.get('name_zh', ''))}</div>
+                    <div class="facility-name-sub">{escape(fac.get('name_en' if zh else 'name_zh') or '')}</div>{tag_html}</div></div>
+                    <div class="facility-meta">📍 {escape(fac['address_zh'])}</div>
+                    <div class="facility-meta">☎️ {escape(fac.get('phone') or tr('Phone not provided', '未提供電話'))}</div>''', unsafe_allow_html=True)
+                    distance = fac.get('distance_km')
+                    if distance is not None:
+                        st.caption(tr(f'Approx. {distance:.2f} km · straight-line distance', f'約 {distance:.2f} 公里 · 直線距離'))
+                    elif result.get('distance_ranking_enabled'):
+                        st.caption(tr('Distance unavailable', '無可用距離'))
+                    a, b = st.columns(2)
+                    destination = (fac.get('name_zh') or '') + ' ' + fac['address_zh']
+                    directions = 'https://www.google.com/maps/dir/?' + urlencode({'api':'1', 'destination':destination})
+                    a.link_button('➤ ' + tr('Get Directions', '取得導航路線'), directions, type='primary', use_container_width=True)
+                    maps = safe_link(fac.get('maps_url'))
+                    b.link_button('🗺️ ' + tr('Google Maps', 'Google 地圖'), maps or directions, use_container_width=True)
+                    if st.button('📍 ' + tr('Show on Map', '在地圖上顯示'), key='live_focus_' + fid,
+                                 disabled=positions[fid] is None, use_container_width=True):
+                        st.session_state.live_map_focus = fid
+                        focus = fid
+                    a, b = st.columns(2)
+                    website = safe_link(fac.get('website_url'))
+                    if website:
+                        a.link_button('🌐 ' + tr('Official Website', '官方網站'), website, use_container_width=True)
+                    else:
+                        a.button('🌐 ' + tr('Website unavailable', '未提供官網'), key='live_website_' + fid, disabled=True, use_container_width=True)
+                    if registration:
+                        b.link_button('📋 ' + tr('Registration', '線上掛號'), registration, use_container_width=True)
+                    else:
+                        b.button('📋 ' + tr('Booking unavailable', '未提供掛號連結'), key='live_booking_' + fid, disabled=True, use_container_width=True)
+                    with st.expander(tr('Data source & verification', '資料來源與查核日期')):
+                        st.write(tr('Facility ID: ', '院所代碼：') + fid)
+                        st.write(tr('English name status: ', '英文名稱狀態：') + str(fac.get('english_name_status') or tr('Not provided', '未提供')))
+                        st.write(tr('Coordinate source: ', '座標來源：') + str(fac.get('coordinate_provenance') or tr('Not provided', '未提供')))
+                        st.write(tr('Maps verification: ', '地圖查核狀態：') + str(fac.get('maps_verification_status') or tr('Not provided', '未提供')))
+                        if fac.get('source_url'):
+                            st.write(tr('Supplemental directory source: ', '補充目錄來源：') + str(fac['source_url']))
+                        st.write(tr('Supplemental directory check date: ', '補充目錄查核日期：') + str(fac.get('last_checked') or tr('Not provided', '未提供')))
+                        st.caption(tr('Building coordinates and Maps searches may not identify the entrance. Missing phone, website and booking data are not inferred.',
+                                      '建物座標及地圖搜尋不一定代表院所入口。未提供的電話、官網與掛號資料不會自行推測。'))
+    with area_map:
+        st.markdown('**' + tr('📍 Matching facilities map', '📍 相符院所位置地圖') + '**')
+        valid = [point for point in positions.values() if point]
+        if focus:
+            focused = next(f for f in items if str(f['facility_id']) == focus)
+            st.caption(focused.get('name_zh' if zh else 'name_en') or focused['name_zh'])
+            st.map([positions[focus]], zoom=16, use_container_width=True)
+            if st.button(tr('Show all results on this page', '顯示本頁所有院所'), key='live_map_reset'):
+                st.session_state.live_map_focus = None
+                st.rerun()
+        elif valid:
+            st.map(valid, use_container_width=True)
+        else:
+            st.info(tr('No approved building coordinates on this page.', '本頁院所沒有通過檢核的建物座標。'))
+        st.caption(tr('Map shows this result page only. Markers represent building-address candidates, not verified entrances.',
+                      '地圖僅顯示本頁結果。標記為建物地址候選座標，並非已查核入口。'))
+
+def render_live_recommendations(st, tr, zh, selected):
+    with st.container(border=True):
+        st.subheader(tr('Healthcare matching how you feel', '依您的不適尋找醫療資源'))
+        st.caption(tr('Research prototype: proposed symptom rules, not a diagnosis. English names may be provisional. The three-hospital directory below is separate.',
+                      '研究原型：症狀對應規則尚待專業審查，不代表診斷。英文院所名稱可能為暫譯。下方三間醫院為獨立目錄。'))
+        ids, unmapped = selected_api_ids(st, selected)
+        if unmapped:
+            st.info(tr('Some selected concerns have no exact API rule. They stay on your communication card; facility results use only supported symptoms.',
+                       '部分不適沒有完全相符的 API 規則，仍保留於溝通小卡；院所結果僅使用有對應規則的症狀。'))
+        if not selected:
+            st.session_state.pop('live_response', None)
+            st.session_state.pop('live_attempted_signature', None)
+            st.caption(tr('Choose how you feel above. Your communication card and healthcare results will update together.',
+                          '請先在上方選擇您的不適，溝通小卡與院所結果會同步更新。'))
+            return
+        if not ids:
+            st.session_state.pop('live_response', None)
+            st.session_state.pop('live_attempted_signature', None)
+            st.info(tr('No supported department rule for these selections. Your communication card is still available.',
+                       '這些選項沒有可用的科別規則，您仍可使用溝通小卡。'))
+            return
+        chosen = ids
+        remember = saved_widget(st, 'live_search', '')
+        search = st.text_input(tr('Facility name or address (optional)', '院所名稱或地址（選填）'), key='live_search', on_change=remember)
+        origin = {}
+        with st.expander(tr('Optional distance ranking', '選用距離排序')):
+            st.caption(tr('This version accepts coordinates you enter. It does not request your phone GPS. Leave off to search without distance.',
+                          '本版本可手動輸入座標，不會要求手機 GPS 定位。不使用座標仍可搜尋。'))
+            remember = saved_widget(st, 'live_use_origin', False)
+            use_origin = st.checkbox(tr('Use the coordinates below', '使用以下座標'), key='live_use_origin', on_change=remember)
+            remember = saved_widget(st, 'live_lat', None)
+            lat = st.number_input(tr('Latitude', '緯度'), min_value=-90.0, max_value=90.0, value=None, format='%.6f', key='live_lat', on_change=remember)
+            remember = saved_widget(st, 'live_lon', None)
+            lon = st.number_input(tr('Longitude', '經度'), min_value=-180.0, max_value=180.0, value=None, format='%.6f', key='live_lon', on_change=remember)
+            if use_origin and lat is not None and lon is not None:
+                origin = {'origin_latitude':round(lat, 3), 'origin_longitude':round(lon, 3)}
+        signature = (tuple(chosen), search, use_origin, lat if use_origin else None, lon if use_origin else None)
+        if st.session_state.get('live_signature') != signature:
+            st.session_state.pop('live_response', None)
+        def fetch_page(page):
+            st.session_state.pop('live_response', None)
+            try:
+                with st.spinner(tr('Finding facilities…', '搜尋院所中…')):
+                    result = api_call('/api/recommendations/query', {
+                        'symptom_ids':chosen, 'lang':'zh' if zh else 'en',
+                        'search':search, 'page':page, 'page_size':10, **origin})
+                st.session_state.live_response = result
+                st.session_state.live_signature = signature
+            except Exception:
+                st.error(tr('The API request failed. Please retry. No local directory results are substituted.',
+                            'API 請求失敗，請重試。系統不會以本地目錄代替推薦結果。'))
+        if use_origin and not origin:
+            st.warning(tr('Enter both coordinates or turn off distance ranking.', '請輸入緯度及經度，或取消距離排序。'))
+            return
+        # Timeline and language changes do not repeat requests for unchanged symptoms.
+        if st.session_state.get('live_attempted_signature') != signature:
+            st.session_state.live_attempted_signature = signature
+            fetch_page(1)
+        elif 'live_response' not in st.session_state:
+            if st.button(tr('Retry recommendations', '重試院所搜尋'), key='live_retry'):
+                fetch_page(1)
+        result = st.session_state.get('live_response')
+        if result is None:
+            return
+        st.write(tr('Matched departments: ', '對應科別：') + ', '.join(
+            d.get('name_zh' if zh else 'name_en', d.get('label', '')) for d in result.get('matched_departments', [])))
+        st.caption(tr(f"{result['total']} matching facilities · Page {result['page']} of {result['total_pages']}",
+                      f"共 {result['total']} 間相符院所 · 第 {result['page']} / {result['total_pages']} 頁"))
+        if not result.get('items'):
+            st.info(tr('No matching facilities. Try different symptoms or search text.', '沒有相符院所，請調整症狀或搜尋文字。'))
+        render_result_cards(st, tr, zh, result)
+        before, after = st.columns(2)
+        if before.button(tr('Previous', '上一頁'), disabled=result['page'] <= 1, key='live_prev'):
+            fetch_page(result['page'] - 1)
+            st.rerun()
+        if after.button(tr('Next', '下一頁'), disabled=result['page'] >= result['total_pages'], key='live_next'):
+            fetch_page(result['page'] + 1)
+            st.rerun()
