@@ -141,7 +141,14 @@ def render_result_cards(st, tr, zh, result):
                         if d.get('department_code') in department_codes]
                 if district:
                     tags.insert(0, district)
-                tag_html = ''.join('<span class="facility-tag">' + escape(t) + '</span>' for t in tags if t)
+                facility_kind = fac.get('facility_type', 'other')
+                kind_label = {
+                    'hospital': tr('🏥 Hospital', '🏥 醫院'),
+                    'clinic': tr('🩺 Clinic', '🩺 診所'),
+                    'other': tr('Other facility', '其他醫療機構'),
+                }.get(facility_kind, tr('Other facility', '其他醫療機構'))
+                tag_html = '<span class="facility-tag">' + escape(kind_label) + '</span>'
+                tag_html += ''.join('<span class="facility-tag">' + escape(t) + '</span>' for t in tags if t)
                 registration = safe_link(fac.get('registration_url'))
                 if registration:
                     tag_html += '<span class="facility-tag tag-online">✓ ' + tr('Online booking', '支援網路掛號') + '</span>'
@@ -228,6 +235,21 @@ def render_live_recommendations(st, tr, zh, selected):
         chosen = ids
         remember = saved_widget(st, 'live_search', '')
         search = st.text_input(tr('Facility name or address (optional)', '院所名稱或地址（選填）'), key='live_search', on_change=remember)
+        remember = saved_widget(st, 'live_facility_type', 'all')
+        facility_type = st.radio(
+            tr('Type of healthcare facility', '醫療院所類型'),
+            options=('all', 'hospital', 'clinic'),
+            format_func=lambda value: {
+                'all': tr('All facilities', '全部院所'),
+                'hospital': tr('Hospitals', '醫院'),
+                'clinic': tr('Clinics', '診所'),
+            }[value],
+            key='live_facility_type', on_change=remember, horizontal=True,
+        )
+        if facility_type == 'all':
+            st.caption(tr(
+                'All includes hospitals, clinics, public health centers and other listed facilities.',
+                '全部院所包含醫院、診所、衛生所及其他收錄的醫療機構。'))
         origin = {}
         with st.expander(tr('📍 Find nearby care (optional)', '📍 搜尋附近醫療院所（選用）'), expanded=True):
             st.caption(tr(
@@ -295,7 +317,7 @@ def render_live_recommendations(st, tr, zh, selected):
             else:
                 st.caption(tr('Normal symptom-based facility results without distance ranking.',
                               '依症狀顯示相符院所，不進行距離排序。'))
-        signature = (tuple(chosen), search, mode, tuple(sorted(origin.items())))
+        signature = (tuple(chosen), search, facility_type, mode, tuple(sorted(origin.items())))
         if st.session_state.get('live_signature') != signature:
             st.session_state.pop('live_response', None)
         def fetch_page(page):
@@ -304,9 +326,16 @@ def render_live_recommendations(st, tr, zh, selected):
                 with st.spinner(tr('Finding facilities…', '搜尋院所中…')):
                     result = api_call('/api/recommendations/query', {
                         'symptom_ids':chosen, 'lang':'zh' if zh else 'en',
-                        'search':search, 'page':page, 'page_size':10, **origin})
+                        'search':search, 'facility_type':facility_type,
+                        'page':page, 'page_size':10, **origin})
+                if result.get('facility_type') != facility_type:
+                    raise RuntimeError('Facility type filtering is not yet supported by the deployed backend.')
                 st.session_state.live_response = result
                 st.session_state.live_signature = signature
+            except RuntimeError:
+                st.error(tr(
+                    'The cloud backend needs the hospital/clinic filter update first. Please contact the Navigo team.',
+                    '雲端後端尚未更新醫院／診所篩選功能，請聯絡 Navigo 團隊。'))
             except Exception:
                 st.error(tr('The API request failed. Please retry. No local directory results are substituted.',
                             'API 請求失敗，請重試。系統不會以本地目錄代替推薦結果。'))
@@ -322,8 +351,14 @@ def render_live_recommendations(st, tr, zh, selected):
             return
         st.write(tr('Matched departments: ', '對應科別：') + ', '.join(
             d.get('name_zh' if zh else 'name_en', d.get('label', '')) for d in result.get('matched_departments', [])))
-        st.caption(tr(f"{result['total']} matching facilities · Page {result['page']} of {result['total_pages']}",
-                      f"共 {result['total']} 間相符院所 · 第 {result['page']} / {result['total_pages']} 頁"))
+        kind_name = {
+            'all': tr('facilities', '院所'),
+            'hospital': tr('hospitals', '醫院'),
+            'clinic': tr('clinics', '診所'),
+        }.get(facility_type, tr('facilities', '院所'))
+        st.caption(tr(
+            f"{result['total']} matching {kind_name} · Page {result['page']} of {result['total_pages']}",
+            f"共 {result['total']} 間相符{kind_name} · 第 {result['page']} / {result['total_pages']} 頁"))
         if not result.get('items'):
             st.info(tr('No matching facilities. Try different symptoms or search text.', '沒有相符院所，請調整症狀或搜尋文字。'))
         render_result_cards(st, tr, zh, result)
