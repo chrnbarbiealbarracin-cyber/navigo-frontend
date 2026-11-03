@@ -1,0 +1,126 @@
+"""Permission-based browser location for the Navigo Streamlit student pilot.
+
+Uses Streamlit V2 components (not an iframe). Only requests GPS when a student
+presses the button. Rounds coordinates to 3 decimals (~100 m) before sending
+any location to the Streamlit server. No location is saved to disk.
+"""
+import math
+import streamlit as st
+
+# These are existing TGOS-reviewed hospital building-address coordinates used
+# ONLY as optional approximate reference points, not as the user's actual GPS.
+KAOHSIUNG_AREAS = {
+    'gushan': ('Gushan · near Municipal United Hospital', '鼓山區 · 市立聯合醫院附近', 22.654924, 120.291698),
+    'sanmin': ('Sanmin · near KMU Hospital', '三民區 · 高醫附近', 22.645178, 120.310001),
+    'qianjin': ('Qianjin · near Municipal Ta-Tung Hospital', '前金區 · 市立大同醫院附近', 22.626989, 120.297205),
+    'niaosong': ('Niaosong · near Chang Gung Hospital', '鳥松區 · 高雄長庚附近', 22.649847, 120.356029),
+    'xiaogang': ('Xiaogang · near Municipal Siaogang Hospital', '小港區 · 市立小港醫院附近', 22.567467, 120.363369),
+    'yanchao': ('Yanchao · near E-DA Hospital', '燕巢區 · 義大醫院附近', 22.765521, 120.364451),
+}
+
+GPS_BUTTON = st.components.v2.component(
+    'navigo_browser_gps',
+    html="""<div class="navigo-geolocation">
+      <div class="navigo-geolocation-actions">
+        <button type="button" data-action="locate"></button>
+        <button type="button" data-action="clear"></button>
+      </div>
+      <div class="navigo-geolocation-status" role="status" aria-live="polite"></div>
+    </div>""",
+    css="""
+      .navigo-geolocation { font-family: var(--st-font, sans-serif); }
+      .navigo-geolocation-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+      .navigo-geolocation button { border-radius: .5rem; padding:.55rem .85rem;
+        font:inherit; font-weight:650; cursor:pointer; border:1px solid #0b838d; }
+      .navigo-geolocation button[data-action="locate"] { background:#0b838d; color:white; }
+      .navigo-geolocation button[data-action="clear"] { background:white; color:#185471; border-color:#cee0e8; }
+      .navigo-geolocation button:disabled { opacity:.6; cursor:wait; }
+      .navigo-geolocation button:focus-visible { outline:3px solid #f4ac36; outline-offset:3px; }
+      .navigo-geolocation-status { margin-top:.4rem; min-height:1rem;
+        font-size:.8rem; color:var(--st-text-color, #31465c); }
+    """,
+    js="""
+      export default function(component) {
+        const { parentElement, data, setStateValue } = component;
+        const locate = parentElement.querySelector('[data-action="locate"]');
+        const clear = parentElement.querySelector('[data-action="clear"]');
+        const status = parentElement.querySelector('.navigo-geolocation-status');
+        locate.textContent = data.locateLabel;
+        clear.textContent = data.clearLabel;
+        locate.onclick = () => {
+          // This callback runs only after explicit student interaction.
+          if (!navigator.geolocation) {
+            setStateValue('gps', {error: 'unsupported', at: Date.now()});
+            return;
+          }
+          locate.disabled = true;
+          status.textContent = data.loadingLabel;
+          navigator.geolocation.getCurrentPosition(
+            (position) => {
+              locate.disabled = false;
+              status.textContent = '';
+              // ~100 m grid; do not send raw high-precision GPS coordinates.
+              setStateValue('gps', {
+                latitude: Math.round(position.coords.latitude * 1000) / 1000,
+                longitude: Math.round(position.coords.longitude * 1000) / 1000,
+                accuracy_m: Math.round(position.coords.accuracy),
+                at: Date.now()
+              });
+            },
+            (err) => {
+              locate.disabled = false;
+              status.textContent = '';
+              setStateValue('gps', {
+                error: err.code === 1 ? 'denied' : err.code === 3 ? 'timeout' : 'unavailable',
+                at: Date.now()
+              });
+            },
+            { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }
+          );
+        };
+        clear.onclick = () => {
+          status.textContent = '';
+          setStateValue('gps', null);
+        };
+      }
+    """,
+)
+
+
+def browser_gps(zh: bool = False):
+    """Return component state, or None if the student has not pressed Locate."""
+    result = GPS_BUTTON(
+        key='navigo_browser_gps_control',
+        data={
+            'locateLabel': '📍 使用目前位置' if zh else '📍 Use my current location',
+            'clearLabel': '清除位置' if zh else 'Clear location',
+            'loadingLabel': '正在確認位置…' if zh else 'Requesting browser location…',
+        },
+    )
+    return getattr(result, 'gps', None)
+
+
+def valid_origin(latitude, longitude):
+    """Validate finite, Earth-range coordinates; round to ~100m before API use."""
+    try:
+        lat, lon = float(latitude), float(longitude)
+        if not (math.isfinite(lat) and math.isfinite(lon)):
+            return {}
+        if -90 <= lat <= 90 and -180 <= lon <= 180:
+            return {'origin_latitude': round(lat, 3), 'origin_longitude': round(lon, 3)}
+    except (ValueError, TypeError):
+        pass
+    return {}
+
+
+def gps_origin(gps):
+    if not isinstance(gps, dict) or gps.get('error'):
+        return {}
+    accuracy = gps.get('accuracy_m')
+    try:
+        # Do not rank by a very low-quality position fix.
+        if accuracy is not None and (not math.isfinite(float(accuracy)) or float(accuracy) > 1500):
+            return {}
+    except (TypeError, ValueError):
+        return {}
+    return valid_origin(gps.get('latitude'), gps.get('longitude'))
