@@ -405,9 +405,7 @@ if st.session_state.dash_navigation == "Home":
         + tr("HEALTHCARE NAVIGATION · KAOHSIUNG", "高雄 · 雙語醫療導航")
         + '</div><h1>' + tr("<span class='hero-dark'>Find the right care.</span><br><span class='hero-light'>Feel more at home.</span>", "<span class='hero-dark'>找到合適的醫療資源。</span><br><span class='hero-light'>在異鄉，也能安心。</span>")
         + '</h1><p>' + tr("Explore healthcare facilities in Kaohsiung and prepare for your visit in English and Chinese.", "探索高雄醫療院所，使用中英文資訊，為就醫做好準備。")
-        + '</p><div class="hero-tags"><span>EN / 繁中</span><span>' + tr("Facility directory", "院所目錄")
-        + '</span><span>' + tr("Bilingual visit card", "雙語就醫小卡")
-        + '</span></div></div><div class="hero-art" aria-hidden="true">'
+        + '</p></div><div class="hero-art" aria-hidden="true">'
         + (f'<img class="hero-illustration" src="{hero_image_uri}" alt="" />' if hero_image_uri else '<div class="hero-logo-fallback">' + NAVIGO_LOGO + '</div>')
         + '</div></section>',
         unsafe_allow_html=True,
