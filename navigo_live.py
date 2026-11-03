@@ -6,6 +6,8 @@ import re
 from html import escape
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
+from navigo_location import KAOHSIUNG_AREAS, browser_gps, gps_origin, valid_origin
+import streamlit as streamlit_module
 
 BASE_URL = os.environ.get('NAVIGO_API_BASE_URL', 'https://navigo-backend-hd2l.onrender.com').rstrip('/')
 # Exact equivalent labels only; broad/combined dashboard concerns require confirmation.
@@ -19,6 +21,14 @@ def api_call(path, payload=None):
     request = Request(BASE_URL + path, data=data, headers={'Content-Type':'application/json', 'Accept':'application/json'})
     with urlopen(request, timeout=75) as response:
         return json.load(response)
+
+@streamlit_module.cache_data(ttl=3600, show_spinner=False)
+def cached_symptom_catalog():
+    """Share the public symptom list across Streamlit sessions for an hour.
+
+    Errors are not cached, so the existing Retry connection button still works.
+    """
+    return api_call('/api/symptoms?lang=en')['items']
 
 def safe_link(value):
     if not isinstance(value, str):
@@ -34,7 +44,7 @@ def prepare_symptom_catalog(st, tr, existing):
         st.session_state.catalog_attempted = True
         try:
             with st.spinner(tr('Loading Navigo…', '載入 Navigo 中…')):
-                st.session_state.live_catalog = api_call('/api/symptoms?lang=en')['items']
+                st.session_state.live_catalog = cached_symptom_catalog()
         except Exception:
             st.session_state.catalog_error = True
     if 'live_catalog' not in st.session_state:
@@ -219,18 +229,73 @@ def render_live_recommendations(st, tr, zh, selected):
         remember = saved_widget(st, 'live_search', '')
         search = st.text_input(tr('Facility name or address (optional)', '院所名稱或地址（選填）'), key='live_search', on_change=remember)
         origin = {}
-        with st.expander(tr('Optional distance ranking', '選用距離排序')):
-            st.caption(tr('This version accepts coordinates you enter. It does not request your phone GPS. Leave off to search without distance.',
-                          '本版本可手動輸入座標，不會要求手機 GPS 定位。不使用座標仍可搜尋。'))
-            remember = saved_widget(st, 'live_use_origin', False)
-            use_origin = st.checkbox(tr('Use the coordinates below', '使用以下座標'), key='live_use_origin', on_change=remember)
-            remember = saved_widget(st, 'live_lat', None)
-            lat = st.number_input(tr('Latitude', '緯度'), min_value=-90.0, max_value=90.0, value=None, format='%.6f', key='live_lat', on_change=remember)
-            remember = saved_widget(st, 'live_lon', None)
-            lon = st.number_input(tr('Longitude', '經度'), min_value=-180.0, max_value=180.0, value=None, format='%.6f', key='live_lon', on_change=remember)
-            if use_origin and lat is not None and lon is not None:
-                origin = {'origin_latitude':round(lat, 3), 'origin_longitude':round(lon, 3)}
-        signature = (tuple(chosen), search, use_origin, lat if use_origin else None, lon if use_origin else None)
+        with st.expander(tr('📍 Find nearby care (optional)', '📍 搜尋附近醫療院所（選用）'), expanded=True):
+            st.caption(tr(
+                'You do not need to know your coordinates. Your browser asks permission only when you press Use my current location. '
+                'You can still search normally without sharing a location.',
+                '您不需要知道自己的經緯度。只有按下「使用目前位置」才會要求定位權限；不分享位置也可以正常搜尋。'))
+            remember = saved_widget(st, 'live_location_mode', 'gps')
+            mode = st.radio(
+                tr('Distance search location', '距離搜尋位置'),
+                options=('gps', 'area', 'off'),
+                format_func=lambda value: {
+                    'gps': tr('My location', '我的位置'),
+                    'area': tr('Choose an area', '選擇地區'),
+                    'off': tr('No location', '不使用位置'),
+                }[value],
+                key='live_location_mode', on_change=remember, horizontal=True,
+            )
+            if mode == 'gps':
+                gps = browser_gps(zh)
+                if isinstance(gps, dict) and gps.get('error'):
+                    error = gps['error']
+                    if error == 'denied':
+                        st.warning(tr(
+                            'Location permission was denied. Allow it in your browser site settings or choose an area instead.',
+                            '定位權限已被拒絕。可在瀏覽器網站設定允許定位，或改用「選擇地區」。'))
+                    else:
+                        st.warning(tr(
+                            'The browser could not determine your location. Try again or choose an area.',
+                            '瀏覽器目前無法取得您的位置，請重試或選擇地區。'))
+                elif isinstance(gps, dict):
+                    origin = gps_origin(gps)
+                    if origin:
+                        st.success(tr('Approximate location enabled for distance ranking.', '已使用大約位置進行距離排序。'))
+                        try:
+                            accuracy = float(gps.get('accuracy_m', 0))
+                            if accuracy > 300:
+                                st.caption(tr(
+                                    f'Browser accuracy is about {accuracy:,.0f} m; nearby ordering may be imprecise.',
+                                    f'瀏覽器定位精度約 {accuracy:,.0f} 公尺，附近排序可能有誤差。'))
+                        except (ValueError, TypeError):
+                            pass
+                    else:
+                        st.warning(tr('Location accuracy is too low for reliable nearby ranking. Please choose an area.',
+                                      '定位精度不足以可靠地排序附近院所，請改用選擇地區。'))
+                else:
+                    st.caption(tr('Tap the location button above to enable nearest-first ranking.',
+                                  '請按上方定位按鈕，啟用距離由近到遠排序。'))
+            elif mode == 'area':
+                remember = saved_widget(st, 'live_area_anchor', None)
+                area = st.selectbox(
+                    tr('Choose an approximate Kaohsiung area', '選擇高雄的大約位置'),
+                    options=(None, *KAOHSIUNG_AREAS.keys()),
+                    format_func=lambda key: (
+                        tr('Choose an area…', '請選擇地區…') if key is None
+                        else KAOHSIUNG_AREAS[key][1 if zh else 0]),
+                    key='live_area_anchor', on_change=remember,
+                )
+                if area:
+                    anchor = KAOHSIUNG_AREAS[area]
+                    origin = valid_origin(anchor[2], anchor[3])
+                    st.caption(tr('Approximate distance from the selected landmark, not from your exact position.',
+                                  '距離是以所選地標附近為起點的估算值，不代表您的實際位置。'))
+                else:
+                    st.caption(tr('Choose an area to estimate nearby facilities.', '選擇地區後，系統會估算附近院所。'))
+            else:
+                st.caption(tr('Normal symptom-based facility results without distance ranking.',
+                              '依症狀顯示相符院所，不進行距離排序。'))
+        signature = (tuple(chosen), search, mode, tuple(sorted(origin.items())))
         if st.session_state.get('live_signature') != signature:
             st.session_state.pop('live_response', None)
         def fetch_page(page):
@@ -245,9 +310,6 @@ def render_live_recommendations(st, tr, zh, selected):
             except Exception:
                 st.error(tr('The API request failed. Please retry. No local directory results are substituted.',
                             'API 請求失敗，請重試。系統不會以本地目錄代替推薦結果。'))
-        if use_origin and not origin:
-            st.warning(tr('Enter both coordinates or turn off distance ranking.', '請輸入緯度及經度，或取消距離排序。'))
-            return
         # Timeline and language changes do not repeat requests for unchanged symptoms.
         if st.session_state.get('live_attempted_signature') != signature:
             st.session_state.live_attempted_signature = signature
