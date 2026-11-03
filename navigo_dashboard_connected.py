@@ -302,6 +302,11 @@ def directions_url(facility):
     )
 
 
+def open_healthcare_results():
+    """Navigation callback runs before Streamlit reconstructs navigation widgets."""
+    st.session_state.dash_navigation = "Find Healthcare"
+
+
 def toggle_symptom(code):
     """Toggle symptom in session state without losing other inputs."""
     curr = list(st.session_state.dash_selected)
@@ -410,7 +415,7 @@ if st.session_state.dash_navigation == "Home":
         + '</div></section>',
         unsafe_allow_html=True,
     )
-    left_col, right_col = st.columns([1.05, 1.35], gap="large")
+    left_col, right_col = st.columns([1, 1], gap="large")
 
     # ======================================================
     # LEFT PANEL: USER CONTROLS (SYMPTOMS, TIMELINE, LOCATION)
@@ -555,6 +560,8 @@ if st.session_state.dash_navigation == "Home":
                         "點選上方卡片圖示即可加入溝通小卡。",
                     )
                 )
+
+    with right_col:
 
         # Step 2: Symptom Timeline & Progression (Optional)
         # Note: Strictly NO severity score interpretation box.
@@ -726,7 +733,23 @@ if st.session_state.dash_navigation == "Home":
                     )
                 )
 
-    with right_col:
+    # A single next step after the two side-by-side input panels.
+    action_translation, action_healthcare = st.columns(2)
+    with action_translation:
+        st.markdown(
+            '<a class="directions-btn" href="#bilingual-communication-card" target="_self">🗣️ '
+            + tr("View my bilingual translation", "查看我的雙語翻譯") + '</a>',
+            unsafe_allow_html=True,
+        )
+    with action_healthcare:
+        st.button(
+            tr("Enter → Find Healthcare", "確認 → 尋找醫療院所"),
+            key="home_enter_healthcare", type="primary", use_container_width=True,
+            disabled=not st.session_state.dash_selected,
+            on_click=open_healthcare_results,
+        )
+    st.markdown('<div id="bilingual-communication-card" style="scroll-margin-top:5rem"></div>', unsafe_allow_html=True)
+    with st.container():
 
         selected_syms = st.session_state.dash_selected
 
@@ -936,450 +959,6 @@ if st.session_state.dash_navigation == "Home":
                 )
             )
 
-
-    render_live_recommendations(st, tr, is_zh(), st.session_state.dash_selected)
-
-    with st.expander(tr("Saved three-hospital directory", "原有三間醫院目錄"), expanded=False):
-        # Step 3: Your Location & Pilot Area
-        with st.container(border=True, key="facility_search"):
-
-            st.markdown(
-                '<div class="section-title">'
-                + tr("Find hospitals and clinics", "搜尋醫院與診所")
-                + "</div>",
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                '<div class="section-subtitle">'
-                + tr(
-                    "Pilot directory: Kaohsiung facilities. Filter by district or keyword.",
-                    "試行目錄：高雄醫療院所。可依行政區或關鍵字篩選。",
-                )
-                + "</div>",
-                unsafe_allow_html=True,
-            )
-
-            loc_col1, loc_col2 = st.columns([1.6, 1.4])
-            with loc_col1:
-                if st.button(
-                    "📍 "
-                    + tr("Show All Kaohsiung Hospitals", "顯示所有高雄院所"),
-                    use_container_width=True,
-                    key="btn_loc_preset",
-                    on_click=reset_facility_filters,
-                ):
-                    st.toast(
-                        tr(
-                            "Showing all Kaohsiung pilot hospitals",
-                            "已顯示所有高雄試行院所",
-                        )
-                    )
-            with loc_col2:
-                districts = ["ALL", "Sanmin", "Niaosong", "Gushan"]
-                district_labels = {
-                    "ALL": tr("All Districts", "全高雄行政區"),
-                    "Sanmin": tr("Sanmin (三民)", "三民區"),
-                    "Niaosong": tr("Niaosong (鳥松)", "鳥松區"),
-                    "Gushan": tr("Gushan (鼓山)", "鼓山區"),
-                }
-                curr_dist = st.session_state.get("dash_district_filter", "ALL")
-                if curr_dist not in districts:
-                    curr_dist = "ALL"
-                st.selectbox(
-                    "District Filter",
-                    districts,
-                    index=districts.index(curr_dist),
-                    format_func=lambda x: district_labels[x],
-                    key="dash_district_filter",
-                    label_visibility="collapsed",
-                )
-
-            st.text_input(
-                "Search keyword",
-                placeholder=tr(
-                    "Hospital name, Chang Gung, Sanmin, 自由一路...",
-                    "醫院名稱、長庚、三民、自由一路...",
-                ),
-                key="dash_facility_search",
-                label_visibility="collapsed",
-            )
-
-            st.caption(
-                tr(
-                    "This prototype does not request your GPS position or store searches in SQL Server.",
-                    "本原型不要求 GPS 定位，亦不將搜尋內容寫入 SQL Server。",
-                )
-            )
-
-
-        # --------------------------------------------------
-        # Nearest Clinics / Hospitals & Interactive Map
-        # --------------------------------------------------
-        with st.container(border=True):
-
-            list_head_col, sort_head_col = st.columns([2.5, 1.5], vertical_alignment="center")
-            with list_head_col:
-                st.markdown(
-                    "### 🏥 "
-                    + tr(
-                        "Hospitals in Our Kaohsiung Directory",
-                        "醫療院所目錄（高雄試行）",
-                    )
-                )
-            with sort_head_col:
-                st.markdown(
-                    f"<div style='text-align:right; font-size:0.85rem; color:#64748b; font-weight:600;'>"
-                    + tr("Pilot: Kaohsiung Directory", "試行區域：高雄市")
-                    + "</div>",
-                    unsafe_allow_html=True,
-                )
-
-            # Filtering facilities
-            search_query = st.session_state.get("dash_facility_search", "").strip().casefold()
-            district_filter = st.session_state.get("dash_district_filter", "ALL")
-
-            filtered_facilities = []
-            for fac in get_facilities():
-                # District check
-                if district_filter in ["Sanmin", "Niaosong", "Gushan"]:
-                    if fac["district_en"] != district_filter and fac["district_zh"] != district_filter:
-                        continue
-
-                # Search query check
-                if search_query:
-                    combined_text = " ".join([
-                        fac["name_en"],
-                        fac["name_zh"],
-                        fac["district_en"],
-                        fac["district_zh"],
-                        fac["address_zh"],
-                    ]).casefold()
-                    if search_query not in combined_text:
-                        continue
-
-                filtered_facilities.append(fac)
-
-            st.write(
-                tr(
-                    f"{len(filtered_facilities)} hospital(s) found in Kaohsiung",
-                    f"在高雄地區共找到 {len(filtered_facilities)} 間院所",
-                )
-            )
-
-            # Two-column layout: Cards on left, Interactive Map on right (like reference)
-            res_cards_col, res_map_col = st.columns([1.15, 1.25], gap="medium")
-
-            # Column 1: Hospital Cards List
-            with res_cards_col:
-                if not filtered_facilities:
-                    st.warning(
-                        tr(
-                            "No hospitals match your filter criteria in this pilot directory.",
-                            "試行目錄中無符合篩選條件的院所。",
-                        )
-                    )
-                    if st.button(
-                        tr("Show All Kaohsiung Hospitals", "顯示所有高雄院所"),
-                        key="btn_reset_filter_view",
-                        on_click=reset_facility_filters,
-                    ):
-                        pass
-
-                for fac in filtered_facilities:
-                    fid = fac["facility_id"]
-                    coord_info = FACILITY_COORDINATES.get(
-                        fid,
-                        {
-                            "badge": "•",
-                            "badge_class": "badge-blue",
-                            "tier_en": "Hospital",
-                            "tier_zh": "醫療院所",
-                        },
-                    )
-
-                    badge_num = coord_info["badge"]
-                    badge_cls = coord_info["badge_class"]
-                    tier = coord_info["tier_zh" if is_zh() else "tier_en"]
-                    dist = fac["district_zh" if is_zh() else "district_en"]
-
-                    online_reg_tag = (
-                        f'<span class="facility-tag tag-online">✓ {tr("Online booking", "支援網路掛號")}</span>'
-                        if fac.get("registration_url")
-                        else f'<span class="facility-tag">{tr("Registration details: contact facility", "掛號方式：請洽院所")}</span>'
-                    )
-
-                    # Card container
-                    with st.container(border=True):
-                        st.markdown(
-                            f"""
-                            <div class="facility-header-row">
-                                <div class="facility-badge-num {badge_cls}">{badge_num}</div>
-                                <div style="flex-grow:1;">
-                                    <div class="facility-name-main">{fac['name_zh' if is_zh() else 'name_en']}</div>
-                                    <div class="facility-name-sub">{fac['name_en' if is_zh() else 'name_zh']}</div>
-                                    <div>
-                                        <span class="facility-tag">{dist}</span>
-                                        <span class="facility-tag">{tier}</span>
-                                        {online_reg_tag}
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="facility-meta">📍 {fac['address_zh']}</div>
-                            <div class="facility-meta">☎️ {fac['phone']}</div>
-                            """,
-                            unsafe_allow_html=True,
-                        )
-
-                        # Action Buttons Row
-                        btn_c1, btn_c2 = st.columns(2)
-                        with btn_c1:
-                            st.markdown(
-                                f"""
-                                <a href="{directions_url(fac)}" target="_blank" style="text-decoration:none;">
-                                    <div class="directions-btn">
-                                        <span>➤</span>
-                                        <span>{tr('Get Directions', '取得導航路線')}</span>
-                                    </div>
-                                </a>
-                                """,
-                                unsafe_allow_html=True,
-                            )
-                        with btn_c2:
-                            st.link_button(
-                                "🗺️ " + tr("Google Maps Profile", "Google 地圖資訊"),
-                                profile_url(fac),
-                                use_container_width=True,
-                            )
-
-                        # Focus this facility on the embedded map.
-                        if fid in FACILITY_COORDINATES:
-                            if st.button(
-                                "📍 " + tr("Show on Map", "在地圖上顯示"),
-                                key=f"focus_facility_{fid}",
-                                use_container_width=True,
-                            ):
-                                st.session_state.dash_map_focus = fid
-                                st.rerun()
-
-                        btn_c3, btn_c4 = st.columns(2)
-                        with btn_c3:
-                            st.link_button(
-                                "🌐 " + tr("Official Website", "官方網站"),
-                                fac["website_url"],
-                                use_container_width=True,
-                            )
-                        with btn_c4:
-                            if fac.get("registration_url"):
-                                st.link_button(
-                                    "📋 " + tr("Registration", "線上掛號"),
-                                    fac["registration_url"],
-                                    use_container_width=True,
-                                )
-                            else:
-                                st.caption(
-                                    tr(
-                                        "Registration: see website",
-                                        "掛號方式：請參閱官網",
-                                    )
-                                )
-
-                        with st.expander(
-                            tr("Verified Source Info", "資料來源與查核日期")
-                        ):
-                            st.write(
-                                f"**{tr('Source', '官方來源')}:** {fac['source_url']}"
-                            )
-                            st.write(
-                                f"**{tr('Last Verified', '最後查核日')}:** {fac['last_checked']}"
-                            )
-
-            # Column 2: Interactive Map Beside Results
-            with res_map_col:
-                st.markdown(
-                    "**"
-                    + tr(
-                        "📍 Interactive Area Map (Kaohsiung)",
-                        "📍 院所位置互動地圖（高雄）",
-                    )
-                    + "**"
-                )
-
-                # Prepare Leaflet Map markers JSON
-                markers_data = []
-                for fac in filtered_facilities:
-                    fid = fac["facility_id"]
-                    if fid in FACILITY_COORDINATES:
-                        c = FACILITY_COORDINATES[fid]
-                        markers_data.append({
-                            "id": fid,
-                            "lat": c["lat"],
-                            "lng": c["lng"],
-                            "badge": c["badge"],
-                            "name_en": fac["name_en"],
-                            "name_zh": fac["name_zh"],
-                            "address": fac["address_zh"],
-                            "phone": fac["phone"],
-                            "dir_url": directions_url(fac),
-                        })
-
-                markers_json = json.dumps(markers_data, ensure_ascii=False)
-                visible_ids = {m["id"] for m in markers_data}
-                focused_id = st.session_state.dash_map_focus
-                if focused_id not in visible_ids:
-                    focused_id = None
-                focused_id_json = json.dumps(focused_id)
-
-
-                # Embedded Leaflet Map with Esri World Street Map tiles (clean, watermark-free, beautiful pastel design)
-                leaflet_html = f"""
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <meta charset="utf-8" />
-                    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-                    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-                    <style>
-                        body {{ margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }}
-                        #map {{
-                            width: 100%;
-                            height: 520px;
-                            border-radius: 14px;
-                            border: 1px solid #cbd5e1;
-                            box-shadow: 0 4px 14px rgba(0,0,0,0.06);
-                        }}
-                        .marker-pin {{
-                            width: 32px;
-                            height: 32px;
-                            border-radius: 50%;
-                            color: white;
-                            font-weight: 800;
-                            font-size: 14px;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            box-shadow: 0 3px 8px rgba(0,0,0,0.3);
-                            border: 2px solid white;
-                        }}
-                        .pin-1 {{ background: #059669; }}
-                        .pin-2 {{ background: #2563eb; }}
-                        .pin-3 {{ background: #0891b2; }}
-                        .user-circle {{
-                            width: 20px;
-                            height: 20px;
-                            border-radius: 50%;
-                            background: #3b82f6;
-                            border: 3px solid white;
-                            box-shadow: 0 0 0 10px rgba(59, 130, 246, 0.25);
-                        }}
-                        .popup-title {{
-                            font-weight: 750;
-                            font-size: 13.5px;
-                            color: #0f172a;
-                            margin-bottom: 2px;
-                        }}
-                        .popup-sub {{
-                            font-size: 11.5px;
-                            color: #64748b;
-                            margin-bottom: 6px;
-                        }}
-                        .popup-btn {{
-                            display: inline-block;
-                            background: #059669;
-                            color: white !important;
-                            text-decoration: none;
-                            padding: 6px 12px;
-                            border-radius: 6px;
-                            font-size: 11.5px;
-                            font-weight: 700;
-                            margin-top: 6px;
-                        }}
-                    </style>
-                </head>
-                <body>
-                    <div id="map"></div>
-                    <script>
-                        var map = L.map('map', {{
-                            center: [22.651, 120.325],
-                            zoom: 13,
-                            zoomControl: true
-                        }});
-
-                        // Esri map tiles; preserve required attribution.
-                        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{{z}}/{{y}}/{{x}}', {{
-                            attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), OpenStreetMap contributors, GIS User Community',
-                            maxZoom: 19
-                        }}).addTo(map);
-
-                        // No student location is shown: location permission
-                        // has not been requested, and no GPS data is available.
-
-                        var markers = {markers_json};
-                        var bounds = [];
-                        var firstMarker = null;
-                        var focusedMarker = null;
-                        var focusId = {focused_id_json};
-
-                        markers.forEach(function(m, idx) {{
-                            var pinClass = 'pin-' + m.badge;
-                            var customIcon = L.divIcon({{
-                                className: 'custom-pin-icon',
-                                html: '<div class="marker-pin ' + pinClass + '">' + m.badge + '</div>',
-                                iconSize: [32, 32],
-                                iconAnchor: [16, 16],
-                                popupAnchor: [0, -18]
-                            }});
-
-                            var marker = L.marker([m.lat, m.lng], {{icon: customIcon}}).addTo(map);
-                            bounds.push([m.lat, m.lng]);
-
-                            if (idx === 0) {{
-                                firstMarker = marker;
-                            }}
-                            if (m.id === focusId) {{
-                                focusedMarker = marker;
-                            }}
-
-                            var isZh = {'true' if is_zh() else 'false'};
-                            var displayName = isZh ? m.name_zh : m.name_en;
-                            var subName = isZh ? m.name_en : m.name_zh;
-                            var btnLabel = isZh ? '➤ 取得 Google 導航路線' : '➤ Get Directions';
-
-                            var popupContent = '<div class="popup-title">(' + m.badge + ') ' + displayName + '</div>'
-                                + '<div class="popup-sub">' + subName + '</div>'
-                                + '<div>📍 ' + m.address + '</div>'
-                                + '<div>☎️ ' + m.phone + '</div>'
-                                + '<a class="popup-btn" target="_blank" href="' + m.dir_url + '">' + btnLabel + '</a>';
-
-                            marker.bindPopup(popupContent);
-                        }});
-
-                        if (focusedMarker) {{
-                            map.setView(focusedMarker.getLatLng(), 15);
-                            setTimeout(function() {{
-                                focusedMarker.openPopup();
-                            }}, 350);
-                        }} else if (bounds.length > 0) {{
-                            map.fitBounds(bounds, {{padding: [20, 20], maxZoom: 14}});
-                            // Show hospital pins without implying a student GPS location.
-                        }}
-                    </script>
-                </body>
-                </html>
-                """
-
-                components.html(leaflet_html, height=540)
-
-                st.caption(
-                    tr(
-                        "Click numbered map pins (1, 2, 3) to view hospital popup and start Google Maps navigation.",
-                        "點選地圖編號地標（1, 2, 3）可查看院所詳細資訊與 Google 導航連結。",
-                    )
-                )
-
-
-    # ----------------------------------------------------------
-    # NAVIGATION TAB: FIND HEALTHCARE
-    # ----------------------------------------------------------
 
 elif st.session_state.dash_navigation == "Find Healthcare":
 
