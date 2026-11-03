@@ -146,14 +146,19 @@ NAVIGO_DEPTH_THEME = """
 .hero-art {height:410px;perspective:1000px;overflow:hidden;}
 .hero-illustration {object-fit:contain;object-position:center;mask-image:linear-gradient(to right,transparent 0%,black 10%);}
 .trust-footer {
-    background:linear-gradient(110deg,#1558cf 0%,#146fca 43%,#138da4 100%)!important;
+    background:linear-gradient(110deg,#12314F 0%,#12314F 12%,#00CECB 57%,#00B2A9 100%)!important;
     color:#fff;border:1px solid #ffffff28;border-radius:22px;
-    padding:2rem 2.1rem;box-shadow:0 14px 34px rgba(21,88,207,.14);
+    padding:2rem 2.1rem;box-shadow:0 14px 34px rgba(18,49,79,.16);
     gap:1.6rem;align-items:center;
 }
 .trust-footer .trust-item-title {color:#fff!important;font-size:.91rem;letter-spacing:.01em;}
 .trust-footer .trust-item-desc {color:#e2f2ff!important;font-size:.78rem;line-height:1.65;}
 .trust-footer .trust-item {max-width:250px;}
+.trust-footer .trust-item:nth-child(n+2) .trust-item-title,
+.trust-footer .trust-item:nth-child(n+2) .trust-item-desc {color:#12314F!important;}
+@media(max-width:640px) {
+ .trust-footer {background:linear-gradient(155deg,#12314F 0%,#12314F 20%,#00CECB 55%,#00B2A9 100%)!important;}
+}
 .trust-footer .emergency-pill {background:#fff8f6;border-color:#fff0e9;color:#93494b;}
 @media(max-width:900px) {.hero-copy {padding:2.2rem 1.8rem;}.hero-art {height:390px;}}
 @media(max-width:640px) {
