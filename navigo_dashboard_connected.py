@@ -560,13 +560,60 @@ NAVIGO_HEADER_CARDS = """
 """
 st.markdown("<style>" + NAVIGO_HEADER_CARDS + "</style>", unsafe_allow_html=True)
 
-with st.container(key="navigo_header"):
-    header_col1, header_col2, header_col3 = st.columns(
-        [1.8, 3.8, 2.0],
-        vertical_alignment="center",
-    )
 
-    with header_col1:
+NAVIGO_HEADER_ALIGNMENT = """
+.st-key-navigo_header [class*="st-key-header_card_"] {
+ box-sizing:border-box;height:54px!important;min-height:54px!important;
+ padding:0!important;margin:0!important;gap:0!important;
+ border:1px solid #d7e7eb!important;border-radius:14px!important;
+ background:linear-gradient(150deg,#fff,#f1f9fa)!important;
+ box-shadow:0 7px 14px rgba(18,49,79,.10),0 3px 0 #d2e1e5,inset 0 2px 1px #fff!important;
+ transition:transform .2s ease,box-shadow .2s ease;
+}
+.st-key-navigo_header [class*="st-key-header_card_"]:has(button[kind="primary"]) {
+ background:linear-gradient(145deg,#edfffc,#d9f4f3)!important;border-color:#00B2A9!important;
+ box-shadow:0 7px 14px rgba(0,178,169,.13),0 3px 0 #91cfcf,inset 0 2px 1px #fff!important;
+}
+.st-key-navigo_header [class*="st-key-header_card_"] [data-testid="stWidgetLabel"] {display:none!important;}
+.st-key-navigo_header [class*="st-key-header_card_"] [data-testid="stElementContainer"],
+.st-key-navigo_header [class*="st-key-header_card_"] [data-testid="stSelectbox"] {margin:0!important;padding:0!important;}
+.st-key-navigo_header [class*="st-key-header_card_"] [data-testid="stButton"] button,
+.st-key-navigo_header [class*="st-key-header_card_"] .emergency-pill,
+.st-key-navigo_header .st-key-header_card_language [data-baseweb="select"]>div,
+.st-key-navigo_header .st-key-header_card_language [role="combobox"] {
+ box-sizing:border-box;height:52px!important;min-height:52px!important;max-height:52px!important;
+ border:0!important;background:transparent!important;box-shadow:none!important;margin:0!important;
+ transform:none!important;translate:none!important;border-radius:13px!important;
+}
+.st-key-navigo_header [class*="st-key-header_card_"] [data-testid="stButton"] button {width:100%!important;}
+.st-key-navigo_header .st-key-header_card_language [data-testid="stSelectbox"] {
+ height:52px!important;display:flex!important;align-items:center!important;width:100%!important;
+}
+.st-key-navigo_header .st-key-header_card_language [data-testid="stSelectbox"]>div {
+ width:100%!important;background:transparent!important;border:0!important;box-shadow:none!important;
+}
+.st-key-navigo_header .st-key-header_card_language [data-baseweb="select"] {width:100%!important;}
+.st-key-navigo_header .st-key-header_card_language:focus-within {outline:2px solid #00B2A9;outline-offset:3px;}
+.st-key-navigo_header .st-key-header_card_emergency {
+ background:linear-gradient(145deg,#fffdfc,#fff1ef)!important;border-color:#f3dcd7!important;
+ box-shadow:0 7px 14px rgba(18,49,79,.08),0 3px 0 #ead7d5,inset 0 2px 1px #fff!important;
+}
+.st-key-navigo_header .st-key-header_card_emergency .header-emergency-link {text-decoration:none;}
+.st-key-navigo_header .st-key-header_card_emergency .emergency-pill {display:flex!important;align-items:center!important;justify-content:center!important;}
+@media(hover:hover) and (pointer:fine) {
+ .st-key-navigo_header [class*="st-key-header_card_"]:hover {transform:translateY(-2px);}
+}
+@media(prefers-reduced-motion:reduce) {
+ .st-key-navigo_header [class*="st-key-header_card_"] {transition:none!important;transform:none!important;}
+}
+"""
+st.markdown("<style>" + NAVIGO_HEADER_ALIGNMENT + "</style>", unsafe_allow_html=True)
+
+with st.container(key="navigo_header"):
+    # One shared row prevents independent nested rows from drifting vertically.
+    header_columns = st.columns([1.9, .8, 1.25, 1.18, 1.0, 1.05, 1.25], gap="small", vertical_alignment="center")
+
+    with header_columns[0]:
         st.markdown(
             """
             <div style="display:flex; align-items:center; gap:0.75rem;">
@@ -587,22 +634,16 @@ with st.container(key="navigo_header"):
             unsafe_allow_html=True,
         )
 
-    with header_col2:
-        nav_options = [
-            "Home",
-            "Find Healthcare",
-            "Language Help",
-            "Visit Guide",
-        ]
-        nav_labels = {
-            "Home": "🏠 " + tr("Home", "首頁"),
-            "Find Healthcare": "🏥 " + tr("Find Healthcare", "醫療院所"),
-            "Language Help": "🗣️ " + tr("Language Help", "語言協助"),
-            "Visit Guide": "📋 " + tr("Visit Guide", "就醫指南"),
-        }
-        nav_columns = st.columns([.85, 1.3, 1.2, 1.05], gap="small")
-        for nav_column, nav_option in zip(nav_columns, nav_options):
-            with nav_column:
+    nav_options = ["Home", "Find Healthcare", "Language Help", "Visit Guide"]
+    nav_labels = {
+        "Home": "🏠 " + tr("Home", "首頁"),
+        "Find Healthcare": "🏥 " + tr("Find Healthcare", "醫療院所"),
+        "Language Help": "🗣️ " + tr("Language Help", "語言協助"),
+        "Visit Guide": "📋 " + tr("Visit Guide", "就醫指南"),
+    }
+    for nav_column, nav_option in zip(header_columns[1:5], nav_options):
+        with nav_column:
+            with st.container(key="header_card_" + nav_option.lower().replace(" ", "_")):
                 st.button(
                     nav_labels[nav_option],
                     key="header_nav_" + nav_option.lower().replace(" ", "_"),
@@ -610,30 +651,18 @@ with st.container(key="navigo_header"):
                     use_container_width=True,
                     on_click=lambda destination=nav_option: st.session_state.update(dash_navigation=destination),
                 )
-
-    with header_col3:
-        col_lang, col_emg = st.columns([1.1, 1.3], vertical_alignment="center")
-        with col_lang:
-            st.selectbox(
-                "Language",
-                ["English", "繁體中文"],
-                key="dash_language",
-                label_visibility="collapsed",
-            )
-        with col_emg:
+    with header_columns[5]:
+        with st.container(key="header_card_language"):
+            st.selectbox("Language", ["English", "繁體中文"], key="dash_language", label_visibility="collapsed")
+    with header_columns[6]:
+        with st.container(key="header_card_emergency"):
             emg_title = tr("Emergency in Taiwan: Dial 119", "臺灣緊急救護：請撥打 119")
             emg_text = tr("Emergency 119", "緊急電話 119")
             st.markdown(
-                f"""
-                <a class="header-emergency-link" href="tel:119" style="text-decoration:none;">
-                    <div class="emergency-pill" title="{emg_title}">
-                        <span>🚨</span>
-                        <span>{emg_text}</span>
-                    </div>
-                </a>
-                """,
+                f'<a class="header-emergency-link" href="tel:119" title="{emg_title}"><div class="emergency-pill"><span>🚨</span><span>{emg_text}</span></div></a>',
                 unsafe_allow_html=True,
             )
+
 
 st.divider()
 
