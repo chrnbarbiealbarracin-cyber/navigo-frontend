@@ -146,20 +146,48 @@ NAVIGO_DEPTH_THEME = """
 .hero-art {height:410px;perspective:1000px;overflow:hidden;}
 .hero-illustration {object-fit:contain;object-position:center;mask-image:linear-gradient(to right,transparent 0%,black 10%);}
 .trust-footer {
-    background:linear-gradient(110deg,#12314F 0%,#12314F 12%,#00CECB 57%,#00B2A9 100%)!important;
-    color:#fff;border:1px solid #ffffff28;border-radius:22px;
-    padding:2rem 2.1rem;box-shadow:0 14px 34px rgba(18,49,79,.16);
-    gap:1.6rem;align-items:center;
+    position:relative;isolation:isolate;overflow:hidden;
+    background:linear-gradient(115deg,#e3edf2 0%,#e1f5f4 50%,#d9f0ed 100%)!important;
+    color:#12314F;border:1px solid rgba(255,255,255,.9);border-radius:26px;
+    padding:2.2rem;gap:1.5rem;align-items:center;
+    box-shadow:0 18px 38px rgba(18,49,79,.10),0 5px 10px rgba(18,49,79,.04),
+               inset 0 2px 1px rgba(255,255,255,.96),inset 0 -3px 5px rgba(0,100,107,.07);
 }
-.trust-footer .trust-item-title {color:#fff!important;font-size:.91rem;letter-spacing:.01em;}
-.trust-footer .trust-item-desc {color:#e2f2ff!important;font-size:.78rem;line-height:1.65;}
-.trust-footer .trust-item {max-width:250px;}
-.trust-footer .trust-item:nth-child(n+2) .trust-item-title,
-.trust-footer .trust-item:nth-child(n+2) .trust-item-desc {color:#12314F!important;}
-@media(max-width:640px) {
- .trust-footer {background:linear-gradient(155deg,#12314F 0%,#12314F 20%,#00CECB 55%,#00B2A9 100%)!important;}
+/* Blur the color wash behind the content, keeping all text and icons sharp. */
+.trust-footer::before {
+    content:"";position:absolute;inset:-45px;z-index:-2;pointer-events:none;
+    background:radial-gradient(ellipse at 9% 35%,rgba(18,49,79,.17),transparent 54%),
+               radial-gradient(ellipse at 53% 22%,rgba(0,206,203,.22),transparent 60%),
+               radial-gradient(ellipse at 96% 78%,rgba(0,178,169,.19),transparent 57%);
+    filter:blur(30px);
 }
-.trust-footer .emergency-pill {background:#fff8f6;border-color:#fff0e9;color:#93494b;}
+.trust-footer::after {
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+    background:linear-gradient(170deg,rgba(255,255,255,.45),rgba(255,255,255,.13));
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    box-shadow:inset 0 1px 0 #fff;
+}
+.trust-footer .trust-item {max-width:260px;gap:.9rem;align-items:center;}
+.trust-footer .trust-item-title {
+    color:#12314F!important;font-size:.94rem;font-weight:800;letter-spacing:.01em;
+    text-shadow:0 1px 0 rgba(255,255,255,.95),0 2px 3px rgba(18,49,79,.10);
+}
+.trust-footer .trust-item-desc {
+    color:#405b70!important;font-size:.79rem;line-height:1.65;
+    text-shadow:0 1px 0 rgba(255,255,255,.8);margin-top:.35rem;
+}
+.trust-footer .trust-item > span {
+    display:flex;align-items:center;justify-content:center;
+    width:52px;height:52px;min-width:52px;border-radius:17px;
+    background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(223,246,244,.88));
+    border:1px solid rgba(255,255,255,.95);
+    box-shadow:0 7px 12px rgba(18,49,79,.12),inset 0 2px 0 #fff,inset 0 -2px 3px rgba(0,178,169,.10);
+    text-shadow:0 2px 2px rgba(18,49,79,.17);transform:translateY(-2px);
+}
+.trust-footer .emergency-pill {
+    background:linear-gradient(145deg,#fffdfc,#fff2ef);border-color:#fff;
+    color:#93494b;box-shadow:0 5px 12px rgba(18,49,79,.07),inset 0 1px 0 #fff;
+}
 @media(max-width:900px) {.hero-copy {padding:2.2rem 1.8rem;}.hero-art {height:390px;}}
 @media(max-width:640px) {
  .navigo-hero {min-height:0;border-radius:20px;}
