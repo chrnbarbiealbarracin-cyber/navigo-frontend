@@ -509,6 +509,57 @@ def toggle_symptom(code):
 # TOP NAVIGATION HEADER
 # ----------------------------------------------------------
 
+
+# Separate raised header controls; the brand remains on the page background.
+NAVIGO_HEADER_CARDS = """
+.st-key-navigo_header {
+ padding:.3rem 0!important;background:transparent!important;border:0!important;
+ border-radius:0!important;box-shadow:none!important;
+}
+.st-key-navigo_header [data-testid="stHorizontalBlock"] {align-items:center;}
+.st-key-navigo_header [data-testid="stButton"] button,
+.st-key-navigo_header [data-baseweb="select"]>div,
+.st-key-navigo_header .emergency-pill {
+ box-sizing:border-box;min-height:54px!important;height:54px!important;
+ border:1px solid #d7e7eb!important;border-radius:14px!important;
+ background:linear-gradient(150deg,#fff,#f1f9fa)!important;color:#12314F!important;
+ box-shadow:0 7px 14px rgba(18,49,79,.10),0 3px 0 #d2e1e5,inset 0 2px 1px #fff!important;
+ transition:transform .2s ease,box-shadow .2s ease;
+ margin:0!important;
+}
+.st-key-navigo_header [data-testid="stButton"] button {padding:.4rem .45rem!important;}
+.st-key-navigo_header [data-testid="stButton"] button p {
+ font-size:.82rem!important;color:inherit!important;white-space:nowrap;
+}
+.st-key-navigo_header [data-testid="stButton"] button[kind="primary"] {
+ background:linear-gradient(145deg,#edfffc,#d9f4f3)!important;
+ border-color:#00B2A9!important;color:#007e86!important;
+ box-shadow:0 7px 14px rgba(0,178,169,.13),0 3px 0 #91cfcf,inset 0 2px 1px #fff!important;
+}
+.st-key-navigo_header .header-emergency-link {display:block;margin:0!important;}
+.st-key-navigo_header .emergency-pill {
+ display:flex;align-items:center;justify-content:center;gap:.35rem;
+ background:linear-gradient(145deg,#fffdfc,#fff1ef)!important;
+ border-color:#f3dcd7!important;color:#a3464d!important;padding:.4rem .6rem!important;
+ box-shadow:0 7px 14px rgba(18,49,79,.08),0 3px 0 #ead7d5,inset 0 2px 1px #fff!important;
+}
+.st-key-navigo_header [data-testid="stSelectbox"] {margin:0!important;}
+.st-key-navigo_header .brand-mark {filter:drop-shadow(0 3px 2px rgba(18,49,79,.12));}
+@media(hover:hover) and (pointer:fine) {
+ .st-key-navigo_header [data-testid="stButton"] button:hover,
+ .st-key-navigo_header [data-baseweb="select"]>div:hover,
+ .st-key-navigo_header .emergency-pill:hover {
+  transform:translateY(-2px);box-shadow:0 11px 18px rgba(18,49,79,.13),0 3px 0 #cadde2,inset 0 2px 1px #fff!important;
+ }
+}
+@media(prefers-reduced-motion:reduce) {
+ .st-key-navigo_header [data-testid="stButton"] button,
+ .st-key-navigo_header [data-baseweb="select"]>div,
+ .st-key-navigo_header .emergency-pill {transition:none!important;transform:none!important;}
+}
+"""
+st.markdown("<style>" + NAVIGO_HEADER_CARDS + "</style>", unsafe_allow_html=True)
+
 with st.container(key="navigo_header"):
     header_col1, header_col2, header_col3 = st.columns(
         [1.8, 3.8, 2.0],
@@ -549,13 +600,16 @@ with st.container(key="navigo_header"):
             "Language Help": "🗣️ " + tr("Language Help", "語言協助"),
             "Visit Guide": "📋 " + tr("Visit Guide", "就醫指南"),
         }
-        selected_nav = st.segmented_control(
-            "Navigation",
-            options=nav_options,
-            format_func=lambda x: nav_labels[x],
-            key="dash_navigation",
-            label_visibility="collapsed",
-        )
+        nav_columns = st.columns([.85, 1.3, 1.2, 1.05], gap="small")
+        for nav_column, nav_option in zip(nav_columns, nav_options):
+            with nav_column:
+                st.button(
+                    nav_labels[nav_option],
+                    key="header_nav_" + nav_option.lower().replace(" ", "_"),
+                    type="primary" if st.session_state.dash_navigation == nav_option else "secondary",
+                    use_container_width=True,
+                    on_click=lambda destination=nav_option: st.session_state.update(dash_navigation=destination),
+                )
 
     with header_col3:
         col_lang, col_emg = st.columns([1.1, 1.3], vertical_alignment="center")
@@ -571,7 +625,7 @@ with st.container(key="navigo_header"):
             emg_text = tr("Emergency 119", "緊急電話 119")
             st.markdown(
                 f"""
-                <a href="tel:119" style="text-decoration:none;">
+                <a class="header-emergency-link" href="tel:119" style="text-decoration:none;">
                     <div class="emergency-pill" title="{emg_title}">
                         <span>🚨</span>
                         <span>{emg_text}</span>
