@@ -744,7 +744,7 @@ if st.session_state.dash_navigation == "Home":
         )
     with action_healthcare:
         st.button(
-            tr("Enter → Find Healthcare", "確認 → 尋找醫療院所"),
+            tr("Find Healthcare", "尋找醫療院所"),
             key="home_enter_healthcare", type="primary", use_container_width=True,
             disabled=not st.session_state.dash_selected,
             on_click=open_healthcare_results,
@@ -1269,14 +1269,6 @@ st.markdown(
     + """</div>
                 <div class="trust-item-desc">"""
     + tr("Preserves selections across EN/ZH", "語系切換完整保留選擇紀錄")
-    + """</div>
-            </div>
-        </div>
-        <div class="trust-item">
-            <span style="font-size:1.6rem;">📍</span>
-            <div>
-                <div class="trust-item-title">"""
-    + tr("Kaohsiung Base", "高雄據點")
     + """</div>
             </div>
         </div>
