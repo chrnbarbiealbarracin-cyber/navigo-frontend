@@ -305,6 +305,7 @@ def directions_url(facility):
 def open_healthcare_results():
     """Navigation callback runs before Streamlit reconstructs navigation widgets."""
     st.session_state.dash_navigation = "Find Healthcare"
+    st.session_state.dash_scroll_to_results_top = True
 
 
 def toggle_symptom(code):
@@ -1275,10 +1276,7 @@ st.markdown(
             <span style="font-size:1.6rem;">📍</span>
             <div>
                 <div class="trust-item-title">"""
-    + tr("Kaohsiung Pilot", "高雄試行服務")
-    + """</div>
-                <div class="trust-item-desc">"""
-    + tr("Sanmin, Niaosong, Gushan districts", "三民、鳥松、鼓山示範醫療區")
+    + tr("Kaohsiung Base", "高雄據點")
     + """</div>
             </div>
         </div>
@@ -1312,3 +1310,32 @@ st.caption(
         "Navigo 學生醫療導航系統｜高雄試行計畫｜提供醫療導航與溝通資訊，不代表診斷。",
     )
 )
+
+
+# Enter changes the view within the same page; explicitly reset the scroll once.
+# Do not reset on timeline edits, map focus or pagination.
+if st.session_state.pop("dash_scroll_to_results_top", False):
+    components.html(
+        """<script>
+        const host = window.parent;
+        function resetNavigoScroll() {
+            try {
+                const doc = host.document;
+                if (host.location.hash === '#bilingual-communication-card') {
+                    host.history.replaceState(null, '', host.location.pathname + host.location.search);
+                }
+                const targets = [doc.scrollingElement,
+                    doc.querySelector('[data-testid="stMain"]'),
+                    doc.querySelector('[data-testid="stAppViewContainer"]'),
+                    doc.querySelector('section.main')];
+                targets.filter(Boolean).forEach(el => el.scrollTo({top:0, left:0, behavior:'instant'}));
+                host.scrollTo({top:0, left:0, behavior:'instant'});
+            } catch (error) {
+                // Browser isolation may prevent parent access; leave the view usable.
+            }
+        }
+        resetNavigoScroll();
+        [100, 350, 800].forEach(delay => setTimeout(resetNavigoScroll, delay));
+        </script>""",
+        height=0,
+    )
