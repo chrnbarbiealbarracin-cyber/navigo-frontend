@@ -39,6 +39,9 @@ def ranking_description(result, zh=False):
 
 
 def readable_distance(value):
+    # JSON booleans are not distance measurements, despite float(True) == 1.0.
+    if isinstance(value, bool):
+        return None
     try:
         number = float(value)
         return number if math.isfinite(number) and number >= 0 else None

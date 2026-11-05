@@ -3,6 +3,7 @@ import json
 import os
 import math
 import re
+import unicodedata
 from html import escape
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
@@ -29,13 +30,73 @@ def cached_symptom_catalog():
 
     Errors are not cached, so the existing Retry connection button still works.
     """
-    return api_call('/api/symptoms?lang=en')['items']
+    response = api_call('/api/symptoms?lang=en')
+    return validate_symptom_catalog(response)
+
+class APIContractError(ValueError):
+    """The response is readable JSON but cannot safely render this query."""
+
+
+def validate_symptom_catalog(response):
+    items = response.get('items') if isinstance(response, dict) else None
+    if not isinstance(items, list) or not items:
+        raise APIContractError('Missing symptom catalog')
+    ids = set()
+    for item in items:
+        if not isinstance(item, dict) or any(not isinstance(item.get(key), str) or not item[key].strip()
+                                             for key in ('symptom_id', 'symptom_en', 'symptom_zh')):
+            raise APIContractError('Incomplete symptom label')
+        if item['symptom_id'] in ids:
+            raise APIContractError('Duplicate symptom identifier')
+        ids.add(item['symptom_id'])
+    return items
+
+
+def validate_recommendation_response(response, facility_type, requested_page, page_size):
+    """Check the rendering contract before saving a response in session state."""
+    if not isinstance(response, dict):
+        raise APIContractError('Expected recommendation object')
+    if response.get('facility_type') != facility_type:
+        raise APIContractError('Facility type echo does not match request')
+    for key in ('total', 'page', 'total_pages'):
+        if type(response.get(key)) is not int or response[key] < (1 if key == 'page' else 0):
+            raise APIContractError('Invalid pagination metadata')
+    if response['page'] != requested_page:
+        raise APIContractError('Returned page does not match request')
+    items = response.get('items')
+    departments = response.get('matched_departments')
+    if not isinstance(items, list) or not isinstance(departments, list):
+        raise APIContractError('Missing results or department list')
+    if len(items) > page_size or len(items) > response['total']:
+        raise APIContractError('Inconsistent result size')
+    if response['total'] == 0 and (items or response['total_pages'] != 0):
+        raise APIContractError('Inconsistent empty result metadata')
+    if response['total'] > 0 and response['total_pages'] < 1:
+        raise APIContractError('Missing result pages')
+    ids = set()
+    for item in items:
+        if not isinstance(item, dict) or not str(item.get('facility_id') or '').strip():
+            raise APIContractError('Missing facility identifier')
+        fid = str(item['facility_id'])
+        if fid in ids:
+            raise APIContractError('Duplicate facility identifier on page')
+        ids.add(fid)
+        if facility_type != 'all' and item.get('facility_type') != facility_type:
+            raise APIContractError('Result is outside requested facility type')
+    for department in departments:
+        if not isinstance(department, dict):
+            raise APIContractError('Invalid department record')
+    return response
+
 
 def safe_link(value):
     if not isinstance(value, str):
         return None
-    parsed = urlsplit(value)
-    return value if parsed.scheme == 'https' and parsed.netloc and not parsed.username else None
+    try:
+        parsed = urlsplit(value)
+        return value if parsed.scheme == 'https' and parsed.netloc and not parsed.username else None
+    except ValueError:
+        return None
 
 API_ALIASES = {'abdominal_pain': 'STOMACH_ACHE', 'blurry_vision': 'BLURRED_VISION'}
 
@@ -85,7 +146,7 @@ def saved_widget(st, name, initial):
     return remember
 
 def facility_coordinates(facility):
-    if not facility.get('distance_ranking_eligible'):
+    if facility.get('distance_ranking_eligible') is not True:
         return None
     try:
         lat, lon = float(facility['latitude']), float(facility['longitude'])
@@ -95,13 +156,20 @@ def facility_coordinates(facility):
         pass
     return None
 
+def _same_address(left, right):
+    def normalized(value):
+        return ''.join(unicodedata.normalize('NFKC', str(value or '')).split())
+    return bool(normalized(left)) and normalized(left) == normalized(right)
+
+
 def card_details(facility):
-    """Use the API record, with exact-name supplemental data from the local directory."""
+    """Supplement only an exact-name AND normalized-address directory match."""
     details = dict(facility)
     details['address_zh'] = facility.get('official_address_zh') or facility.get('address_zh') or ''
     try:
         from facility_data import get_facilities
-        matches = [f for f in get_facilities() if f.get('name_zh') == facility.get('name_zh')]
+        matches = [f for f in get_facilities() if f.get('name_zh') == facility.get('name_zh')
+                   and _same_address(details['address_zh'], f.get('official_address_zh') or f.get('address_zh'))]
     except ImportError:
         matches = []
     if len(matches) == 1:
@@ -261,14 +329,15 @@ def render_live_recommendations(st, tr, zh, selected):
         remember = saved_widget(st, 'live_search', '')
         search = st.text_input(tr('Facility name or address (optional)', '院所名稱或地址（選填）'), key='live_search', on_change=remember)
         remember = saved_widget(st, 'live_facility_type', 'all')
+        facility_kind_labels = {
+            'all': tr('All facilities', '全部院所'),
+            'hospital': tr('Hospitals', '醫院'),
+            'clinic': tr('Clinics', '診所'),
+        }
         facility_type = st.radio(
             tr('Type of healthcare facility', '醫療院所類型'),
             options=('all', 'hospital', 'clinic'),
-            format_func=lambda value: {
-                'all': tr('All facilities', '全部院所'),
-                'hospital': tr('Hospitals', '醫院'),
-                'clinic': tr('Clinics', '診所'),
-            }[value],
+            format_func=lambda value: facility_kind_labels[value],
             key='live_facility_type', on_change=remember, horizontal=True,
         )
         if facility_type == 'all':
@@ -282,14 +351,15 @@ def render_live_recommendations(st, tr, zh, selected):
                 'You can still search normally without sharing a location.',
                 '您不需要知道自己的經緯度。只有按下「使用目前位置」才會要求定位權限；不分享位置也可以正常搜尋。'))
             remember = saved_widget(st, 'live_location_mode', 'gps')
+            location_mode_labels = {
+                'gps': tr('My location', '我的位置'),
+                'area': tr('Choose an area', '選擇地區'),
+                'off': tr('No location', '不使用位置'),
+            }
             mode = st.radio(
                 tr('Distance search location', '距離搜尋位置'),
                 options=('gps', 'area', 'off'),
-                format_func=lambda value: {
-                    'gps': tr('My location', '我的位置'),
-                    'area': tr('Choose an area', '選擇地區'),
-                    'off': tr('No location', '不使用位置'),
-                }[value],
+                format_func=lambda value: location_mode_labels[value],
                 key='live_location_mode', on_change=remember, horizontal=True,
             )
             if mode == 'gps':
@@ -324,12 +394,12 @@ def render_live_recommendations(st, tr, zh, selected):
                                   '請按上方定位按鈕，啟用距離由近到遠排序。'))
             elif mode == 'area':
                 remember = saved_widget(st, 'live_area_anchor', None)
+                area_labels = {None: tr('Choose an area…', '請選擇地區…'),
+                               **{key: value[1 if zh else 0] for key, value in KAOHSIUNG_AREAS.items()}}
                 area = st.selectbox(
                     tr('Choose an approximate Kaohsiung area', '選擇高雄的大約位置'),
                     options=(None, *KAOHSIUNG_AREAS.keys()),
-                    format_func=lambda key: (
-                        tr('Choose an area…', '請選擇地區…') if key is None
-                        else KAOHSIUNG_AREAS[key][1 if zh else 0]),
+                    format_func=lambda key: area_labels[key],
                     key='live_area_anchor', on_change=remember,
                 )
                 if area:
@@ -353,14 +423,13 @@ def render_live_recommendations(st, tr, zh, selected):
                         'symptom_ids':chosen, 'lang':'zh' if zh else 'en',
                         'search':search, 'facility_type':facility_type,
                         'page':page, 'page_size':10, **origin})
-                if result.get('facility_type') != facility_type:
-                    raise RuntimeError('Facility type filtering is not yet supported by the deployed backend.')
+                validate_recommendation_response(result, facility_type, page, 10)
                 st.session_state.live_response = result
                 st.session_state.live_signature = signature
-            except RuntimeError:
+            except APIContractError:
                 st.error(tr(
-                    'The cloud backend needs the hospital/clinic filter update first. Please contact the Navigo team.',
-                    '雲端後端尚未更新醫院／診所篩選功能，請聯絡 Navigo 團隊。'))
+                    'The API returned results that do not match the requested filter or result format. Please retry or contact the Navigo team.',
+                    'API 回傳結果與篩選條件或資料格式不符，請重試或聯絡 Navigo 團隊。'))
             except Exception:
                 st.error(tr('The API request failed. Please retry. No local directory results are substituted.',
                             'API 請求失敗，請重試。系統不會以本地目錄代替推薦結果。'))
@@ -387,9 +456,12 @@ def render_live_recommendations(st, tr, zh, selected):
             'hospital': tr('hospitals', '醫院'),
             'clinic': tr('clinics', '診所'),
         }.get(facility_type, tr('facilities', '院所'))
-        st.caption(tr(
-            f"{result['total']} matching {kind_name} · Page {result['page']} of {result['total_pages']}",
-            f"共 {result['total']} 間相符{kind_name} · 第 {result['page']} / {result['total_pages']} 頁"))
+        if result['total']:
+            st.caption(tr(
+                f"{result['total']} matching {kind_name} · Page {result['page']} of {result['total_pages']}",
+                f"共 {result['total']} 間相符{kind_name} · 第 {result['page']} / {result['total_pages']} 頁"))
+        else:
+            st.caption(tr(f"0 matching {kind_name}", f"共 0 間相符{kind_name}"))
         if not result.get('items'):
             st.info(tr('No facilities match the current filters. Clear the name/address filter or try All facilities. Keep your reported symptoms accurate; the communication card remains available.', '目前篩選條件沒有相符院所。可清除名稱／地址篩選或選擇全部院所。請保留真實症狀，溝通小卡仍可使用。'))
         render_result_cards(st, tr, zh, result)
