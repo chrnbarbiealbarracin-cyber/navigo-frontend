@@ -8,6 +8,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 from navigo_location import KAOHSIUNG_AREAS, browser_gps, gps_origin, valid_origin
 import streamlit as streamlit_module
+from navigo_evidence import match_evidence, ranking_description, readable_distance, entrance_verified
 
 BASE_URL = os.environ.get('NAVIGO_API_BASE_URL', 'https://navigo-backend-hd2l.onrender.com').rstrip('/')
 # Exact equivalent labels only; broad/combined dashboard concerns require confirmation.
@@ -159,11 +160,30 @@ def render_result_cards(st, tr, zh, result):
                     <div class="facility-name-sub">{escape(fac.get('name_en' if zh else 'name_zh') or '')}</div>{tag_html}</div></div>
                     <div class="facility-meta">📍 {escape(fac['address_zh'])}</div>
                     <div class="facility-meta">☎️ {escape(fac.get('phone') or tr('Phone not provided', '未提供電話'))}</div>''', unsafe_allow_html=True)
-                    distance = fac.get('distance_km')
+                    distance = readable_distance(fac.get('distance_km'))
                     if distance is not None:
                         st.caption(tr(f'Approx. {distance:.2f} km · straight-line distance', f'約 {distance:.2f} 公里 · 直線距離'))
                     elif result.get('distance_ranking_enabled'):
                         st.caption(tr('Distance unavailable', '無可用距離'))
+                    evidence = match_evidence(fac, result, st.session_state.get('live_catalog', []), zh)
+                    with st.expander(tr('Why this facility?', '為何顯示這間院所？')):
+                        if evidence['departments']:
+                            st.write(tr('Listed matching department(s): ', '目錄中相符的科別：') + '、'.join(evidence['departments']))
+                        if evidence['evidence_available'] and evidence['selected_count']:
+                            st.write(tr('Supported symptom matches: ', '有規則支援的相符症狀：')
+                                     + f"{evidence['matched_count']} / {evidence['selected_count']}")
+                            if evidence['matched']:
+                                st.write(tr('Matched: ', '相符：') + '、'.join(evidence['matched']))
+                            if evidence['not_matched']:
+                                st.write(tr('No matching rule at this facility for: ', '此院所未符合下列症狀的規則：') + '、'.join(evidence['not_matched']))
+                                st.caption(tr('This facility matches part of your selection; it may not cover every concern.',
+                                              '此院所僅符合部分選項，可能無法處理所有不適。'))
+                        else:
+                            st.write(tr('Symptom-level match evidence was not supplied by the API.', 'API 未提供逐項症狀的對應依據。'))
+                        st.caption(tr('A rule match describes directory coverage, not a probability, diagnosis, quality rating or appointment availability.',
+                                      '規則相符僅表示目錄中的科別對應，不代表機率、診斷、品質評分或可掛號名額。'))
+                    st.caption(tr('Entrance: verified in the supplied record' if entrance_verified(fac) else 'Entrance: not verified in the supplied record',
+                                  '入口：所提供紀錄標示已查核' if entrance_verified(fac) else '入口：所提供紀錄未標示已查核'))
                     a, b = st.columns(2)
                     destination = (fac.get('name_zh') or '') + ' ' + fac['address_zh']
                     directions = 'https://www.google.com/maps/dir/?' + urlencode({'api':'1', 'destination':destination})
@@ -186,6 +206,10 @@ def render_result_cards(st, tr, zh, result):
                         b.button('📋 ' + tr('Booking unavailable', '未提供掛號連結'), key='live_booking_' + fid, disabled=True, use_container_width=True)
                     with st.expander(tr('Data source & verification', '資料來源與查核日期')):
                         st.write(tr('Facility ID: ', '院所代碼：') + fid)
+                        st.write(tr('API record source: ', 'API 紀錄來源：') + str(fac.get('data_source') or tr('Not supplied by the API', 'API 未提供')))
+                        st.write(tr('API record verification date: ', 'API 紀錄查核日期：') + str(fac.get('verified_at') or fac.get('last_verified') or tr('Not supplied by the API', 'API 未提供')))
+                        st.write(tr('Maps verification date: ', '地圖查核日期：') + str(fac.get('maps_verified_at') or tr('Not supplied by the API', 'API 未提供')))
+
                         st.write(tr('English name status: ', '英文名稱狀態：') + str(fac.get('english_name_status') or tr('Not provided', '未提供')))
                         st.write(tr('Coordinate source: ', '座標來源：') + str(fac.get('coordinate_provenance') or tr('Not provided', '未提供')))
                         st.write(tr('Maps verification: ', '地圖查核狀態：') + str(fac.get('maps_verification_status') or tr('Not provided', '未提供')))
@@ -214,10 +238,11 @@ def render_result_cards(st, tr, zh, result):
 def render_live_recommendations(st, tr, zh, selected):
     with st.container(border=True):
         st.subheader(tr('Healthcare matching how you feel', '依您的不適尋找醫療資源'))
-        st.caption(tr('Research prototype: proposed symptom rules, not a diagnosis. English names may be provisional. The three-hospital directory below is separate.',
-                      '研究原型：症狀對應規則尚待專業審查，不代表診斷。英文院所名稱可能為暫譯。下方三間醫院為獨立目錄。'))
+        st.caption(tr('Research prototype: proposed department rules await professional review. Facility names and map verification are shown as supplied by the directory.',
+                      '研究原型：科別對應規則尚待專業審查。院所名稱及地圖查核資訊依目錄紀錄顯示。'))
         ids, unmapped = selected_api_ids(st, selected)
         if unmapped:
+            st.write(tr('Communication-only selections: ', '僅用於溝通小卡的選項：') + '、'.join(str(c).replace('_', ' ').title() for c in unmapped))
             st.info(tr('Some selected concerns have no exact API rule. They stay on your communication card; facility results use only supported symptoms.',
                        '部分不適沒有完全相符的 API 規則，仍保留於溝通小卡；院所結果僅使用有對應規則的症狀。'))
         if not selected:
@@ -351,6 +376,12 @@ def render_live_recommendations(st, tr, zh, selected):
             return
         st.write(tr('Matched departments: ', '對應科別：') + ', '.join(
             d.get('name_zh' if zh else 'name_en', d.get('label', '')) for d in result.get('matched_departments', [])))
+        st.caption(ranking_description(result, zh))
+        st.caption(tr('Your timeline and current status are included in the communication card; they do not change these department rules or facility rankings.',
+                      '症狀時間與目前狀況僅用於溝通小卡，不會改變科別規則或院所排序。'))
+        if len(result.get('matched_departments', [])) > 1:
+            st.info(tr('Your selections map to more than one department. Results can match different parts of your concerns; open “Why this facility?” to compare.',
+                       '您的選項對應多個科別。各院所可能僅符合部分不適，請展開「為何顯示這間院所？」比較。'))
         kind_name = {
             'all': tr('facilities', '院所'),
             'hospital': tr('hospitals', '醫院'),
@@ -360,7 +391,7 @@ def render_live_recommendations(st, tr, zh, selected):
             f"{result['total']} matching {kind_name} · Page {result['page']} of {result['total_pages']}",
             f"共 {result['total']} 間相符{kind_name} · 第 {result['page']} / {result['total_pages']} 頁"))
         if not result.get('items'):
-            st.info(tr('No matching facilities. Try different symptoms or search text.', '沒有相符院所，請調整症狀或搜尋文字。'))
+            st.info(tr('No facilities match the current filters. Clear the name/address filter or try All facilities. Keep your reported symptoms accurate; the communication card remains available.', '目前篩選條件沒有相符院所。可清除名稱／地址篩選或選擇全部院所。請保留真實症狀，溝通小卡仍可使用。'))
         render_result_cards(st, tr, zh, result)
         before, after = st.columns(2)
         if before.button(tr('Previous', '上一頁'), disabled=result['page'] <= 1, key='live_prev'):
