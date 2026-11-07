@@ -18,6 +18,54 @@ KAOHSIUNG_AREAS = {
     'yanchao': ('Yanchao · near E-DA Hospital', '燕巢區 · 義大醫院附近', 22.765521, 120.364451),
 }
 
+
+# Kaohsiung's 38 administrative districts. The coordinate for each district is
+# ONE existing TGOS-QA-accepted building-address reference point closest to the
+# median accepted address coordinate in that district (not a polygon centroid,
+# not the student's GPS position, and NOT proof of a facility entrance).
+# derived from Navigo_Facilities_2947_Coordinate_Staging.csv.
+# Tuple: (English UI label, Traditional Chinese label, lat, lon, QA point count).
+KAOHSIUNG_DISTRICTS = {
+    '阿蓮區': ('Alian District', '阿蓮區', 22.879666, 120.329697, 16),
+    '大寮區': ('Daliao District', '大寮區', 22.612359, 120.390662, 54),
+    '大社區': ('Dashe District', '大社區', 22.731691, 120.348568, 20),
+    '大樹區': ('Dashu District', '大樹區', 22.690048, 120.431004, 20),
+    '鳳山區': ('Fengshan District', '鳳山區', 22.625567, 120.35099, 348),
+    '岡山區': ('Gangshan District', '岡山區', 22.792943, 120.296398, 100),
+    '鼓山區': ('Gushan District', '鼓山區', 22.660857, 120.292124, 161),
+    '湖內區': ('Hunei District', '湖內區', 22.907162, 120.222751, 14),
+    '甲仙區': ('Jiaxian District', '甲仙區', 23.083935, 120.587453, 2),
+    '苓雅區': ('Lingya District', '苓雅區', 22.622906, 120.320169, 251),
+    '林園區': ('Linyuan District', '林園區', 22.505862, 120.393418, 31),
+    '六龜區': ('Liugui District', '六龜區', 22.995615, 120.636416, 6),
+    '路竹區': ('Luzhu District', '路竹區', 22.862718, 120.261514, 38),
+    '茂林區': ('Maolin District', '茂林區', 22.88641, 120.664111, 1),
+    '美濃區': ('Meinong District', '美濃區', 22.895215, 120.541286, 15),
+    '彌陀區': ('Mituo District', '彌陀區', 22.781354, 120.249267, 9),
+    '那瑪夏區': ('Namasia District', '那瑪夏區', 23.246904, 120.702305, 1),
+    '楠梓區': ('Nanzi District', '楠梓區', 22.72363, 120.297783, 153),
+    '內門區': ('Neimen District', '內門區', 22.923372, 120.454553, 3),
+    '鳥松區': ('Niaosong District', '鳥松區', 22.660329, 120.361116, 11),
+    '前金區': ('Qianjin District', '前金區', 22.628926, 120.296336, 59),
+    '前鎮區': ('Qianzhen District', '前鎮區', 22.607869, 120.317587, 174),
+    '橋頭區': ('Qiaotou District', '橋頭區', 22.753717, 120.307143, 27),
+    '茄萣區': ('Qieding District', '茄萣區', 22.898803, 120.184723, 17),
+    '旗津區': ('Qijin District', '旗津區', 22.598161, 120.280224, 8),
+    '旗山區': ('Qishan District', '旗山區', 22.88389, 120.483215, 46),
+    '仁武區': ('Renwu District', '仁武區', 22.68109, 120.351106, 80),
+    '三民區': ('Sanmin District', '三民區', 22.645648, 120.320707, 445),
+    '杉林區': ('Shanlin District', '杉林區', 22.975584, 120.542312, 3),
+    '桃源區': ('Taoyuan District', '桃源區', 23.158453, 120.764176, 1),
+    '田寮區': ('Tianliao District', '田寮區', 22.873011, 120.359378, 1),
+    '小港區': ('Xiaogang District', '小港區', 22.568515, 120.355107, 83),
+    '新興區': ('Xinxing District', '新興區', 22.630796, 120.30721, 131),
+    '燕巢區': ('Yanchao District', '燕巢區', 22.79303, 120.361659, 15),
+    '鹽埕區': ('Yancheng District', '鹽埕區', 22.626427, 120.28452, 17),
+    '永安區': ('Yongan District', '永安區', 22.818441, 120.225436, 5),
+    '梓官區': ('Ziguan District', '梓官區', 22.746535, 120.261589, 19),
+    '左營區': ('Zuoying District', '左營區', 22.675533, 120.307597, 312),
+}
+
 GPS_BUTTON = st.components.v2.component(
     'navigo_browser_gps',
     html="""<div class="navigo-geolocation">
