@@ -9,7 +9,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 from navigo_location import KAOHSIUNG_AREAS, KAOHSIUNG_DISTRICTS, browser_gps, gps_origin, valid_origin
 import streamlit as streamlit_module
-from navigo_evidence import match_evidence, ranking_description, readable_distance, entrance_verified
+from navigo_evidence import match_evidence, readable_distance, entrance_verified
 
 BASE_URL = os.environ.get('NAVIGO_API_BASE_URL', 'https://navigo-backend-hd2l.onrender.com').rstrip('/')
 # Exact equivalent labels only; broad/combined dashboard concerns require confirmation.
@@ -365,8 +365,6 @@ def render_manual_area_selection(st, tr, zh):
 def render_live_recommendations(st, tr, zh, selected):
     with st.container(border=True):
         st.subheader(tr('Healthcare matching how you feel', '依您的不適尋找醫療資源'))
-        st.caption(tr('Research prototype: proposed department rules await professional review. Facility names and map verification are shown as supplied by the directory.',
-                      '研究原型：科別對應規則尚待專業審查。院所名稱及地圖查核資訊依目錄紀錄顯示。'))
         ids, unmapped = selected_api_ids(st, selected)
         if unmapped:
             st.write(tr('Communication-only selections: ', '僅用於溝通小卡的選項：') + '、'.join(str(c).replace('_', ' ').title() for c in unmapped))
@@ -385,8 +383,6 @@ def render_live_recommendations(st, tr, zh, selected):
                        '這些選項沒有可用的科別規則，您仍可使用溝通小卡。'))
             return
         chosen = ids
-        remember = saved_widget(st, 'live_search', '')
-        search = st.text_input(tr('Facility name or address (optional)', '院所名稱或地址（選填）'), key='live_search', on_change=remember)
         remember = saved_widget(st, 'live_facility_type', 'all')
         facility_kind_labels = {
             'all': tr('All facilities', '全部院所'),
@@ -458,7 +454,7 @@ def render_live_recommendations(st, tr, zh, selected):
             else:
                 st.caption(tr('Normal symptom-based facility results without distance ranking.',
                               '依症狀顯示相符院所，不進行距離排序。'))
-        signature = (tuple(chosen), search, facility_type, mode, tuple(sorted(origin.items())))
+        signature = (tuple(chosen), facility_type, mode, tuple(sorted(origin.items())))
         if st.session_state.get('live_signature') != signature:
             st.session_state.pop('live_response', None)
         def fetch_page(page):
@@ -467,7 +463,7 @@ def render_live_recommendations(st, tr, zh, selected):
                 with st.spinner(tr('Finding facilities…', '搜尋院所中…')):
                     result = api_call('/api/recommendations/query', {
                         'symptom_ids':chosen, 'lang':'zh' if zh else 'en',
-                        'search':search, 'facility_type':facility_type,
+                        'facility_type':facility_type,
                         'page':page, 'page_size':10, **origin})
                 validate_recommendation_response(result, facility_type, page, 10)
                 st.session_state.live_response = result
@@ -489,11 +485,6 @@ def render_live_recommendations(st, tr, zh, selected):
         result = st.session_state.get('live_response')
         if result is None:
             return
-        st.write(tr('Matched departments: ', '對應科別：') + ', '.join(
-            d.get('name_zh' if zh else 'name_en', d.get('label', '')) for d in result.get('matched_departments', [])))
-        st.caption(ranking_description(result, zh))
-        st.caption(tr('Your timeline and current status are included in the communication card; they do not change these department rules or facility rankings.',
-                      '症狀時間與目前狀況僅用於溝通小卡，不會改變科別規則或院所排序。'))
         if len(result.get('matched_departments', [])) > 1:
             st.info(tr('Your selections map to more than one department. Results can match different parts of your concerns; open “Why this facility?” to compare.',
                        '您的選項對應多個科別。各院所可能僅符合部分不適，請展開「為何顯示這間院所？」比較。'))
