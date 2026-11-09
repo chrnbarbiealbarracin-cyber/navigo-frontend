@@ -621,6 +621,28 @@ NAVIGO_UNIFORM_HEADER = """
    grid-template-columns:repeat(2,minmax(0,1fr));
  }
 }
+
+/* Quiet surfaces and a consistent visual hierarchy across the app. */
+#fx-webgl {opacity:.42;}
+#fx-cursor-glow {visibility:hidden;}
+.stApp .navigo-hero {
+ border:1px solid #d5e7ed;
+ background:linear-gradient(120deg,#fff 10%,#ecf7fa 100%);
+ box-shadow:0 14px 40px rgba(18,49,79,.09);
+}
+.stApp .hero-copy h1 {letter-spacing:-.035em;text-shadow:none;}
+.stApp .hero-eyebrow {letter-spacing:.13em;}
+.stApp :is(.st-key-symptom_panel,.st-key-timeline_panel,.st-key-communication_panel) {
+ background:#fff!important;border:1px solid #dbe7ed!important;
+ border-radius:18px!important;box-shadow:0 8px 24px rgba(18,49,79,.06)!important;
+}
+.stApp .st-key-navigo_header :is([data-testid="stButton"] button,button[data-testid="stPopoverButton"]) {
+ box-shadow:0 2px 5px rgba(18,49,79,.08)!important;
+}
+.stApp .trust-footer {
+ border:1px solid #d3e7eb;
+ box-shadow:0 8px 26px rgba(18,49,79,.07);
+}
 """
 st.markdown("<style>" + NAVIGO_UNIFORM_HEADER + "</style>", unsafe_allow_html=True)
 

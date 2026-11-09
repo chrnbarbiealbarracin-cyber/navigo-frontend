@@ -192,6 +192,12 @@ def facility_display_names(facility, zh):
 def render_result_cards(st, tr, zh, result):
     """Render API records using the original dashboard's card design and paired map."""
     st.markdown('''<style>
+    .st-key-live_result_cards [class*="st-key-facility_card_"] {
+        background:#fff;border:1px solid #dbe7ed;border-radius:18px;
+        padding:clamp(1rem,2vw,1.4rem);box-shadow:0 8px 22px rgba(18,49,79,.06);
+    }
+    .st-key-live_result_cards .facility-tag {background:#eef7f7;color:#175660;}
+    .st-key-live_result_cards .facility-meta {overflow-wrap:anywhere;}
     .st-key-live_result_cards .facility-name-main {font-size:1.05rem;font-weight:750;line-height:1.45;}
     .st-key-live_result_cards .facility-name-sub {line-height:1.65;}
     .st-key-live_result_cards a[data-testid="stLinkButton"] {width:100%;}
@@ -229,7 +235,7 @@ def render_result_cards(st, tr, zh, result):
                 if registration:
                     tag_html += '<span class="facility-tag tag-online">✓ ' + tr('Online booking', '支援網路掛號') + '</span>'
                 primary_name, secondary_name = facility_display_names(fac, zh)
-                with st.container(border=True):
+                with st.container(border=True, key='facility_card_' + fid):
                     st.markdown(f'''<div class="facility-header-row">
                     <div class="facility-badge-num badge-green">{number}</div>
                     <div><div class="facility-name-main">{escape(primary_name)}</div>
@@ -285,20 +291,6 @@ def render_result_cards(st, tr, zh, result):
                         b.link_button('📋 ' + tr('Registration', '線上掛號'), registration, use_container_width=True)
                     else:
                         b.button('📋 ' + tr('Booking unavailable', '未提供掛號連結'), key='live_booking_' + fid, disabled=True, use_container_width=True)
-                    with st.expander(tr('Data source & verification', '資料來源與查核日期')):
-                        st.write(tr('Facility ID: ', '院所代碼：') + fid)
-                        st.write(tr('API record source: ', 'API 紀錄來源：') + str(fac.get('data_source') or tr('Not supplied by the API', 'API 未提供')))
-                        st.write(tr('API record verification date: ', 'API 紀錄查核日期：') + str(fac.get('verified_at') or fac.get('last_verified') or tr('Not supplied by the API', 'API 未提供')))
-                        st.write(tr('Maps verification date: ', '地圖查核日期：') + str(fac.get('maps_verified_at') or tr('Not supplied by the API', 'API 未提供')))
-
-                        st.write(tr('English name status: ', '英文名稱狀態：') + str(fac.get('english_name_status') or tr('Not provided', '未提供')))
-                        st.write(tr('Coordinate source: ', '座標來源：') + str(fac.get('coordinate_provenance') or tr('Not provided', '未提供')))
-                        st.write(tr('Maps verification: ', '地圖查核狀態：') + str(fac.get('maps_verification_status') or tr('Not provided', '未提供')))
-                        if fac.get('source_url'):
-                            st.write(tr('Supplemental directory source: ', '補充目錄來源：') + str(fac['source_url']))
-                        st.write(tr('Supplemental directory check date: ', '補充目錄查核日期：') + str(fac.get('last_checked') or tr('Not provided', '未提供')))
-                        st.caption(tr('Building coordinates and Maps searches may not identify the entrance. Missing phone, website and booking data are not inferred.',
-                                      '建物座標及地圖搜尋不一定代表院所入口。未提供的電話、官網與掛號資料不會自行推測。'))
     with area_map:
         st.markdown('**' + tr('📍 Matching facilities map', '📍 相符院所位置地圖') + '**')
         valid = [point for point in positions.values() if point]
