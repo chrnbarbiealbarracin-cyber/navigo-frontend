@@ -821,7 +821,7 @@ NAVIGO_UNIFORM_HEADER = """
  border-image:none;
 }
 .stApp .st-key-navigo_header {
- padding-bottom:10.5px!important;
+ padding-bottom:20.5px!important;
  box-shadow:inset 0 -1px #c9dfdb;
 }
 """
