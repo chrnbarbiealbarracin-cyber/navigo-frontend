@@ -641,7 +641,7 @@ NAVIGO_UNIFORM_HEADER = """
  .stApp .st-key-navigo_header a.navigo-header-emergency {white-space:normal!important;}
  .stApp .st-key-navigo_phone_dock {
    position:fixed;z-index:900;left:12px;right:12px;
-   bottom:calc(58px + env(safe-area-inset-bottom, 0px));
+   bottom:calc(70px + env(safe-area-inset-bottom, 0px));
    padding:5px;background:#fff;border:1px solid #dbe7ed;border-radius:999px;
    box-shadow:0 6px 24px #12314f30;
  }
@@ -756,7 +756,7 @@ NAVIGO_UNIFORM_HEADER = """
 @media (min-width:1201px) {
  .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
    display:grid!important;
-   grid-template-columns:minmax(170px,1.25fr) repeat(4,minmax(0,1fr)) minmax(0,.85fr) minmax(0,1.05fr);
+   grid-template-columns:minmax(170px,1fr) repeat(4,minmax(0,1fr)) minmax(0,.85fr) minmax(0,1.05fr);
    gap:.65rem!important;
  }
  .stApp .st-key-navigo_header [data-testid="stColumn"] {width:100%!important;min-width:0!important;}
@@ -778,7 +778,7 @@ NAVIGO_UNIFORM_HEADER = """
 @media (max-width:600px) {
  .stApp .st-key-navigo_phone_dock {
    inset-inline:0!important;transform:none!important;
-   width:min(232px, calc(100vw - 24px))!important;
+   width:min(204px, calc(100vw - 24px))!important;
    margin-inline:auto!important;padding:4px!important;
  }
  .stApp .st-key-navigo_phone_dock [data-testid="stHorizontalBlock"] {
