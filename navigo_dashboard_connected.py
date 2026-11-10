@@ -813,6 +813,10 @@ NAVIGO_UNIFORM_HEADER = """
  position:sticky!important;
  top:3.75rem;
  z-index:80;
+ background:transparent!important;
+}
+html.navigo-header-scrolled .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
+html.navigo-header-scrolled .stApp .st-key-navigo_header:not([data-testid="stLayoutWrapper"] > *) {
  border-image:linear-gradient(105deg,#e6f6f2,#eff7f5) fill 0 / 0 / 0 100vmax;
 }
 .stApp [data-testid="stLayoutWrapper"] > .st-key-navigo_header {
@@ -821,7 +825,7 @@ NAVIGO_UNIFORM_HEADER = """
  border-image:none;
 }
 .stApp .st-key-navigo_header {
- padding-bottom:20.5px!important;
+ padding-block:10px!important;
  box-shadow:inset 0 -1px #c9dfdb;
 }
 """
@@ -894,12 +898,15 @@ try {
     const doc = host.document;
     if (host.navigoDockScroll) doc.removeEventListener('scroll', host.navigoDockScroll, true);
     const main = doc.querySelector('[data-testid="stMain"]');
-    let last = (main && main.scrollTop) || host.scrollY;
+    let last = (main && main.scrollTop) ||
+        doc.querySelector('[data-testid="stAppViewContainer"]')?.scrollTop || host.scrollY;
+    doc.documentElement.classList.toggle('navigo-header-scrolled', last > 0);
     host.navigoDockScroll = (event) => {
         if (event.target !== doc && event.target !== main &&
             event.target !== doc.scrollingElement &&
             event.target !== doc.querySelector('[data-testid="stAppViewContainer"]')) return;
         const y = event.target === doc ? host.scrollY : event.target.scrollTop;
+        doc.documentElement.classList.toggle('navigo-header-scrolled', y > 0);
         if (y < 32 || Math.abs(y - last) > 4) {
             doc.documentElement.classList.toggle('navigo-scrolling-down', y >= 32 && y > last);
             last = y;
