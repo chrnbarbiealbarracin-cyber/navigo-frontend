@@ -807,6 +807,23 @@ NAVIGO_UNIFORM_HEADER = """
  }
  .stApp .st-key-navigo_phone_dock button::before {width:20px;height:20px;flex-basis:20px;}
 }
+/* Keep the navigation and its divider in one pinned surface. */
+.stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
+.stApp .st-key-navigo_header {
+ position:sticky!important;
+ top:3.75rem;
+ z-index:80;
+ border-image:linear-gradient(105deg,#e6f6f2,#eff7f5) fill 0 / 0 / 0 100vmax;
+}
+.stApp [data-testid="stLayoutWrapper"] > .st-key-navigo_header {
+ position:relative!important;
+ top:auto;
+ border-image:none;
+}
+.stApp .st-key-navigo_header {
+ padding-bottom:10.5px!important;
+ box-shadow:inset 0 -1px #c9dfdb;
+}
 """
 st.markdown("<style>" + NAVIGO_UNIFORM_HEADER + "</style>", unsafe_allow_html=True)
 
@@ -893,7 +910,6 @@ try {
 </script>""", height=0)
 
 
-st.divider()
 
 
 # ----------------------------------------------------------
