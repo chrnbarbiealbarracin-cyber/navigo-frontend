@@ -825,7 +825,12 @@ NAVIGO_UNIFORM_HEADER = """
  border:0!important;
 }
 @media (min-width:601px) {
- .stApp .st-key-navigo_header {padding:2.5px 5px!important;}
+ .stApp .st-key-navigo_header {padding:2.5px 5px 16px!important;}
+ /* Extend the sticky surface past the centered content without widening the navigation. */
+ .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
+ .stApp .st-key-navigo_header {
+   border-image:linear-gradient(var(--navigo-page-surface),var(--navigo-page-surface)) fill 0 / 0 / 0 100vmax;
+ }
 }
 @media (max-width:600px) {
  .stApp .st-key-navigo_header {padding:.45rem clamp(.4rem,1vw,.85rem)!important;}
