@@ -621,7 +621,7 @@ NAVIGO_UNIFORM_HEADER = """
 }
 @media (min-width:601px) and (max-width:1200px) {
  .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
-   grid-template-columns:minmax(115px,1fr) repeat(4,48px) max-content max-content;
+   grid-template-columns:minmax(180px,2fr) repeat(4,44px) minmax(72px,.8fr) minmax(108px,1.2fr);
    justify-content:space-between;gap:.35rem!important;
  }
  .stApp .st-key-navigo_header [class*="st-key-header_nav_"] button {
@@ -641,7 +641,7 @@ NAVIGO_UNIFORM_HEADER = """
  .stApp .st-key-navigo_header a.navigo-header-emergency {white-space:normal!important;}
  .stApp .st-key-navigo_phone_dock {
    position:fixed;z-index:900;left:12px;right:12px;
-   bottom:calc(12px + env(safe-area-inset-bottom, 0px));
+   bottom:calc(58px + env(safe-area-inset-bottom, 0px));
    padding:5px;background:#fff;border:1px solid #dbe7ed;border-radius:999px;
    box-shadow:0 6px 24px #12314f30;
  }
@@ -678,7 +678,8 @@ NAVIGO_UNIFORM_HEADER = """
 }
 @media (min-width:601px) and (max-width:1200px) {
  .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
-   justify-content:center;gap:clamp(.3rem,1vw,.65rem)!important;
+   justify-content:center;gap:.35rem!important;
+   column-gap:.35rem!important;
  }
  .stApp .st-key-navigo_header [class*="st-key-header_nav_"] button [data-testid="stMarkdownContainer"] {
    position:absolute!important;clip-path:inset(50%);width:1px!important;height:1px!important;overflow:hidden;
@@ -690,8 +691,8 @@ NAVIGO_UNIFORM_HEADER = """
    gap:.35rem!important;padding:.2rem 0 .55rem;overflow:visible;
  }
  .stApp .st-key-navigo_header {width:100%;min-width:0;}
- .stApp .st-key-navigo_phone_dock {left:8px;right:8px;width:auto!important;max-width:none!important;margin:0!important;}
- .stApp .st-key-navigo_phone_dock button {display:flex;justify-content:center;align-items:center;gap:0;}
+ .stApp .st-key-navigo_phone_dock {left:50%;right:auto;transform:translateX(-50%);width:min(340px, calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;min-width:0!important;box-sizing:border-box;margin:0!important;padding:3px!important;}
+ .stApp .st-key-navigo_phone_dock button {display:flex;justify-content:center;align-items:center;gap:0;min-width:0!important;width:100%!important;padding:0 .2rem!important;}
  .stApp .st-key-navigo_phone_dock button [data-testid="stMarkdownContainer"] {
    position:absolute!important;clip-path:inset(50%);width:1px!important;height:1px!important;overflow:hidden;
  }
@@ -706,11 +707,11 @@ NAVIGO_UNIFORM_HEADER = """
 }
 @media (min-width:601px) and (max-width:1200px) {
  .stApp .st-key-header_nav_language_help button [data-testid="stIconMaterial"] {display:none!important;}
- .stApp .st-key-header_nav_language_help button::before {content:"";width:24px;height:24px;flex:0 0 24px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%227%22%20cy%3D%228%22%20r%3D%223%22%20fill%3D%22%23203d70%22%2F%3E%3Cpath%20fill%3D%22%23203d70%22%20d%3D%22M2%2022v-7a3%203%200%200%201%203-3h4l3%203%204-2%201.5%202.2-6%203.2-2.5-2V22z%22%2F%3E%3Cpath%20fill%3D%22%2313a7dd%22%20d%3D%22M14%203a5%205%200%201%201%202%209l-3%201%20.6-3A5%205%200%200%201%2014%203z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.3%22%20d%3D%22m15.5%207.4%201.7%201.5%202.8-3%22%2F%3E%3C%2Fsvg%3E");}
+ .stApp .st-key-header_nav_language_help button::before {content:"";width:24px;height:24px;flex:0 0 24px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23203d70%22%20d%3D%22M12%203c5.5%200%2010%203.6%2010%208s-4.5%208-10%208H9l-5%203%201-5c-2-1.5-3-3.5-3-6%200-4.4%204.5-8%2010-8Z%22%2F%3E%3Cpath%20fill%3D%22%2318a9e0%22%20stroke%3D%22white%22%20stroke-width%3D%22.9%22%20d%3D%22M4%202a2%202%200%200%200-2%202c0%202%201%203.5%203%204l.8-1.6C4.8%206%204.5%205.6%204.4%205A1.5%201.5%200%200%200%204%202Zm4%200a2%202%200%200%200-2%202c0%202%201%203.5%203%204l.8-1.6C8.8%206%208.5%205.6%208.4%205A1.5%201.5%200%200%200%208%202Zm9%2013a2%202%200%200%200-.4%203c-.1.6-.4%201-1.4%201.4L16%2021c2-.5%203-2%203-4a2%202%200%200%200-2-2Zm4%200a2%202%200%200%200-.4%203c-.1.6-.4%201-1.4%201.4L20%2021c2-.5%203-2%203-4a2%202%200%200%200-2-2Z%22%2F%3E%3C%2Fsvg%3E");}
 }
 @media (max-width:600px) {
  .stApp .st-key-phone_nav_language_help button [data-testid="stIconMaterial"] {display:none!important;}
- .stApp .st-key-phone_nav_language_help button::before {content:"";width:24px;height:24px;flex:0 0 24px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%227%22%20cy%3D%228%22%20r%3D%223%22%20fill%3D%22%23203d70%22%2F%3E%3Cpath%20fill%3D%22%23203d70%22%20d%3D%22M2%2022v-7a3%203%200%200%201%203-3h4l3%203%204-2%201.5%202.2-6%203.2-2.5-2V22z%22%2F%3E%3Cpath%20fill%3D%22%2313a7dd%22%20d%3D%22M14%203a5%205%200%201%201%202%209l-3%201%20.6-3A5%205%200%200%201%2014%203z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.3%22%20d%3D%22m15.5%207.4%201.7%201.5%202.8-3%22%2F%3E%3C%2Fsvg%3E");}
+ .stApp .st-key-phone_nav_language_help button::before {content:"";width:24px;height:24px;flex:0 0 24px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23203d70%22%20d%3D%22M12%203c5.5%200%2010%203.6%2010%208s-4.5%208-10%208H9l-5%203%201-5c-2-1.5-3-3.5-3-6%200-4.4%204.5-8%2010-8Z%22%2F%3E%3Cpath%20fill%3D%22%2318a9e0%22%20stroke%3D%22white%22%20stroke-width%3D%22.9%22%20d%3D%22M4%202a2%202%200%200%200-2%202c0%202%201%203.5%203%204l.8-1.6C4.8%206%204.5%205.6%204.4%205A1.5%201.5%200%200%200%204%202Zm4%200a2%202%200%200%200-2%202c0%202%201%203.5%203%204l.8-1.6C8.8%206%208.5%205.6%208.4%205A1.5%201.5%200%200%200%208%202Zm9%2013a2%202%200%200%200-.4%203c-.1.6-.4%201-1.4%201.4L16%2021c2-.5%203-2%203-4a2%202%200%200%200-2-2Zm4%200a2%202%200%200%200-.4%203c-.1.6-.4%201-1.4%201.4L20%2021c2-.5%203-2%203-4a2%202%200%200%200-2-2Z%22%2F%3E%3C%2Fsvg%3E");}
 }
 
 /* Quiet surfaces and a consistent visual hierarchy across the app. */
