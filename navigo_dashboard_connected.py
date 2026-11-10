@@ -807,6 +807,18 @@ NAVIGO_UNIFORM_HEADER = """
  }
  .stApp .st-key-navigo_phone_dock button::before {width:20px;height:20px;flex-basis:20px;}
 }
+
+/* Pin the navigation below Streamlit's toolbar, including its layout wrapper. */
+.stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
+.stApp .st-key-navigo_header {
+ position:sticky!important;top:3.75rem;z-index:80;
+}
+.stApp [data-testid="stLayoutWrapper"] > .st-key-navigo_header {
+ position:relative!important;top:auto;
+}
+.stApp .st-key-navigo_header {
+ background:#eaf7f5!important;
+}
 """
 st.markdown("<style>" + NAVIGO_UNIFORM_HEADER + "</style>", unsafe_allow_html=True)
 
