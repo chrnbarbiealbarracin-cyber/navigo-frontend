@@ -665,6 +665,54 @@ NAVIGO_UNIFORM_HEADER = """
  .stApp .st-key-symptom_panel {padding:.65rem!important;}
 }
 
+
+.stApp .st-key-navigo_header [class*="st-key-header_nav_"] button {
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ text-align:center!important;gap:0!important;
+}
+.stApp .st-key-navigo_header [class*="st-key-header_nav_"] button [data-testid="stMarkdownContainer"] {
+ margin:0!important;padding:0!important;text-align:center!important;
+}
+@media (min-width:1201px) {
+ .st-key-navigo_header [class*="st-key-header_nav_"] button [data-testid="stIconMaterial"] {display:none!important;}
+}
+@media (min-width:601px) and (max-width:1200px) {
+ .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
+   justify-content:center;gap:clamp(.3rem,1vw,.65rem)!important;
+ }
+ .stApp .st-key-navigo_header [class*="st-key-header_nav_"] button [data-testid="stMarkdownContainer"] {
+   position:absolute!important;clip-path:inset(50%);width:1px!important;height:1px!important;overflow:hidden;
+ }
+}
+@media (max-width:600px) {
+ .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
+   grid-template-columns:minmax(0,1fr) minmax(0,.75fr) minmax(0,1fr);
+   gap:.35rem!important;padding:.2rem 0 .55rem;overflow:visible;
+ }
+ .stApp .st-key-navigo_header {width:100%;min-width:0;}
+ .stApp .st-key-navigo_phone_dock {left:8px;right:8px;width:auto!important;max-width:none!important;margin:0!important;}
+ .stApp .st-key-navigo_phone_dock button {display:flex;justify-content:center;align-items:center;gap:0;}
+ .stApp .st-key-navigo_phone_dock button [data-testid="stMarkdownContainer"] {
+   position:absolute!important;clip-path:inset(50%);width:1px!important;height:1px!important;overflow:hidden;
+ }
+}
+@media (min-width:601px) and (max-width:1200px) {
+ .stApp .st-key-header_nav_find_healthcare button [data-testid="stIconMaterial"] {display:none!important;}
+ .stApp .st-key-header_nav_find_healthcare button::before {content:"";width:24px;height:24px;flex:0 0 24px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%2324475a%22%20d%3D%22M9%202h6v2H9zM7%205h10v17h-3v-6h-4v6H7zM1%209h5v13H1zm17%200h5v13h-5z%22%2F%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M11%207h2v2h2v2h-2v2h-2v-2H9V9h2zM2%2012h2v1H2zm0%204h2v1H2zm18-4h2v1h-2zm0%204h2v1h-2z%22%2F%3E%3C%2Fsvg%3E");}
+}
+@media (max-width:600px) {
+ .stApp .st-key-phone_nav_find_healthcare button [data-testid="stIconMaterial"] {display:none!important;}
+ .stApp .st-key-phone_nav_find_healthcare button::before {content:"";width:24px;height:24px;flex:0 0 24px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%2324475a%22%20d%3D%22M9%202h6v2H9zM7%205h10v17h-3v-6h-4v6H7zM1%209h5v13H1zm17%200h5v13h-5z%22%2F%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M11%207h2v2h2v2h-2v2h-2v-2H9V9h2zM2%2012h2v1H2zm0%204h2v1H2zm18-4h2v1h-2zm0%204h2v1h-2z%22%2F%3E%3C%2Fsvg%3E");}
+}
+@media (min-width:601px) and (max-width:1200px) {
+ .stApp .st-key-header_nav_language_help button [data-testid="stIconMaterial"] {display:none!important;}
+ .stApp .st-key-header_nav_language_help button::before {content:"";width:24px;height:24px;flex:0 0 24px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%227%22%20cy%3D%228%22%20r%3D%223%22%20fill%3D%22%23203d70%22%2F%3E%3Cpath%20fill%3D%22%23203d70%22%20d%3D%22M2%2022v-7a3%203%200%200%201%203-3h4l3%203%204-2%201.5%202.2-6%203.2-2.5-2V22z%22%2F%3E%3Cpath%20fill%3D%22%2313a7dd%22%20d%3D%22M14%203a5%205%200%201%201%202%209l-3%201%20.6-3A5%205%200%200%201%2014%203z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.3%22%20d%3D%22m15.5%207.4%201.7%201.5%202.8-3%22%2F%3E%3C%2Fsvg%3E");}
+}
+@media (max-width:600px) {
+ .stApp .st-key-phone_nav_language_help button [data-testid="stIconMaterial"] {display:none!important;}
+ .stApp .st-key-phone_nav_language_help button::before {content:"";width:24px;height:24px;flex:0 0 24px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%227%22%20cy%3D%228%22%20r%3D%223%22%20fill%3D%22%23203d70%22%2F%3E%3Cpath%20fill%3D%22%23203d70%22%20d%3D%22M2%2022v-7a3%203%200%200%201%203-3h4l3%203%204-2%201.5%202.2-6%203.2-2.5-2V22z%22%2F%3E%3Cpath%20fill%3D%22%2313a7dd%22%20d%3D%22M14%203a5%205%200%201%201%202%209l-3%201%20.6-3A5%205%200%200%201%2014%203z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.3%22%20d%3D%22m15.5%207.4%201.7%201.5%202.8-3%22%2F%3E%3C%2Fsvg%3E");}
+}
+
 /* Quiet surfaces and a consistent visual hierarchy across the app. */
 #fx-webgl {opacity:.42;}
 #fx-cursor-glow {visibility:hidden;}
