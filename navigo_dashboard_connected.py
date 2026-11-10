@@ -754,6 +754,21 @@ NAVIGO_UNIFORM_HEADER = """
  box-shadow:0 8px 26px rgba(18,49,79,.07);
 }
 
+/* Keep the three footer items side by side on tablet. */
+@media (min-width:601px) and (max-width:1200px) {
+ .stApp .trust-footer {
+   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+   gap:1rem;align-items:start;padding:clamp(1rem,2.5vw,2rem);
+ }
+ .stApp .trust-footer .trust-item {
+   width:100%;max-width:none;min-width:0;gap:.65rem;
+ }
+ .stApp .trust-footer .trust-item > span {
+   width:clamp(36px,5vw,54px);height:clamp(36px,5vw,54px);flex-shrink:0;
+ }
+ .stApp .trust-footer .footer-emergency-row {grid-column:1 / -1;justify-self:center;}
+}
+
 /* Use the same centerline for all navigation controls. */
 @media (min-width:1201px) {
  .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
