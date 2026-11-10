@@ -621,7 +621,8 @@ NAVIGO_UNIFORM_HEADER = """
 }
 @media (min-width:601px) and (max-width:1200px) {
  .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
-   grid-template-columns:minmax(135px,1.5fr) repeat(4,minmax(48px,1fr)) minmax(85px,1fr) minmax(112px,1fr);
+   grid-template-columns:minmax(115px,1fr) repeat(4,48px) max-content max-content;
+   justify-content:space-between;gap:.35rem!important;
  }
  .stApp .st-key-navigo_header [class*="st-key-header_nav_"] button {
    background:transparent!important;box-shadow:none!important;border:0!important;
@@ -678,9 +679,25 @@ NAVIGO_UNIFORM_HEADER = """
  background:#fff!important;border:1px solid #dbe7ed!important;
  border-radius:18px!important;box-shadow:0 8px 24px rgba(18,49,79,.06)!important;
 }
-.stApp .st-key-navigo_header :is([data-testid="stButton"] button,button[data-testid="stPopoverButton"]) {
- box-shadow:0 2px 5px rgba(18,49,79,.08)!important;
+/* A small edge below each control replaces the surrounding shadow. */
+.stApp .st-key-navigo_header :is([data-testid="stButton"] button,button[data-testid="stPopoverButton"],a.navigo-header-emergency),
+.stApp .st-key-navigo_phone_dock [data-testid="stButton"] button {
+ box-shadow:0 2px 0 #12314f20!important;
 }
+@media (max-width:1200px) {
+ .stApp .st-key-navigo_header :is([data-testid="stButton"] button,button[data-testid="stPopoverButton"],a.navigo-header-emergency) {
+   height:44px!important;min-height:44px!important;max-height:44px!important;
+   padding:0 .45rem!important;
+ }
+}
+@media (min-width:601px) and (max-width:1200px) {
+ .stApp .st-key-navigo_header [class*="st-key-header_nav_"] [data-testid="stButton"] button {
+   box-shadow:none!important;padding:0!important;
+ }
+ .stApp .st-key-navigo_header [class*="st-key-header_nav_"] [data-testid="stIconMaterial"],
+ .stApp .st-key-navigo_phone_dock [data-testid="stIconMaterial"] {font-size:23px!important;}
+}
+
 .stApp .trust-footer {
  border:1px solid #d3e7eb;
  box-shadow:0 8px 26px rgba(18,49,79,.07);
@@ -710,9 +727,9 @@ with st.container(key="navigo_header"):
     }
     nav_icons = {
         "Home": ":material/home:",
-        "Find Healthcare": ":material/local_hospital:",
-        "Language Help": ":material/translate:",
-        "Visit Guide": ":material/menu_book:",
+        "Find Healthcare": ":material/home_health:",
+        "Language Help": ":material/record_voice_over:",
+        "Visit Guide": ":material/format_list_bulleted:",
     }
     for nav_column, nav_option in zip(header_columns[1:5], nav_options):
         with nav_column:
