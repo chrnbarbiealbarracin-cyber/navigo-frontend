@@ -751,6 +751,45 @@ NAVIGO_UNIFORM_HEADER = """
  border:1px solid #d3e7eb;
  box-shadow:0 8px 26px rgba(18,49,79,.07);
 }
+
+/* Use the same centerline for all navigation controls. */
+@media (min-width:1201px) {
+ .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
+   display:grid!important;
+   grid-template-columns:minmax(170px,1.25fr) repeat(4,minmax(0,1fr)) minmax(0,.85fr) minmax(0,1.05fr);
+   gap:.65rem!important;
+ }
+ .stApp .st-key-navigo_header [data-testid="stColumn"] {width:100%!important;min-width:0!important;}
+ .stApp .st-key-navigo_header [class*="st-key-header_nav_"] button {position:relative;padding:0 .4rem!important;}
+ .stApp .st-key-navigo_header [class*="st-key-header_nav_"] button [data-testid="stMarkdownContainer"] {
+   position:absolute;inset:0;display:grid;place-items:center;width:100%;
+ }
+}
+@media (min-width:601px) and (max-width:1200px) {
+ .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
+   grid-template-columns:minmax(0,2fr) repeat(4,44px) minmax(0,.85fr) minmax(0,1.15fr);
+   gap:6px!important;padding-inline:0;
+ }
+ .stApp .st-key-navigo_header [class*="st-key-header_nav_"] button {
+   width:44px!important;min-width:0!important;margin-inline:auto!important;
+ }
+ .stApp .st-key-navigo_header a.navigo-header-emergency {white-space:normal!important;}
+}
+@media (max-width:600px) {
+ .stApp .st-key-navigo_phone_dock {
+   inset-inline:0!important;transform:none!important;
+   width:min(232px, calc(100vw - 24px))!important;
+   margin-inline:auto!important;padding:4px!important;
+ }
+ .stApp .st-key-navigo_phone_dock [data-testid="stHorizontalBlock"] {
+   grid-template-columns:repeat(4,minmax(0,1fr));gap:4px!important;
+ }
+ .stApp .st-key-navigo_phone_dock [data-testid="stButton"] button {
+   width:min(100%,44px)!important;min-height:44px!important;
+   height:44px!important;padding:0!important;margin-inline:auto!important;
+ }
+ .stApp .st-key-navigo_phone_dock button::before {width:20px;height:20px;flex-basis:20px;}
+}
 """
 st.markdown("<style>" + NAVIGO_UNIFORM_HEADER + "</style>", unsafe_allow_html=True)
 
