@@ -614,6 +614,56 @@ NAVIGO_UNIFORM_HEADER = """
    width:100%!important;min-width:0!important;flex:auto!important;
  }
 }
+/* Tablet tabs and the phone navigation dock. */
+.st-key-navigo_phone_dock {display:none!important;}
+@media (min-width:1201px) {
+ .st-key-navigo_header [class*="st-key-header_nav_"] [data-testid="stIconMaterial"] {display:none;}
+}
+@media (min-width:601px) and (max-width:1200px) {
+ .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
+   grid-template-columns:minmax(135px,1.5fr) repeat(4,minmax(48px,1fr)) minmax(85px,1fr) minmax(112px,1fr);
+ }
+ .stApp .st-key-navigo_header [class*="st-key-header_nav_"] button {
+   background:transparent!important;box-shadow:none!important;border:0!important;
+   border-radius:0!important;border-bottom:3px solid transparent!important;
+ }
+ .stApp .st-key-navigo_header [class*="st-key-header_nav_"] button[kind="primary"] {
+   border-bottom-color:#00B2A9!important;color:#007e86!important;
+ }
+ .stApp .st-key-navigo_header [class*="st-key-header_nav_"] button p {font-size:0!important;}
+}
+@media (max-width:600px) {
+ .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
+   grid-template-columns:minmax(100px,1fr) minmax(65px,.7fr) minmax(82px,.8fr);
+ }
+ .st-key-navigo_header [data-testid="stColumn"]:has([class*="st-key-header_nav_"]) {display:none!important;}
+ .stApp .st-key-navigo_header a.navigo-header-emergency {white-space:normal!important;}
+ .stApp .st-key-navigo_phone_dock {
+   position:fixed;z-index:900;left:12px;right:12px;
+   bottom:calc(12px + env(safe-area-inset-bottom, 0px));
+   padding:5px;background:#fff;border:1px solid #dbe7ed;border-radius:999px;
+   box-shadow:0 6px 24px #12314f30;
+ }
+ html.navigo-scrolling-down .stApp .st-key-navigo_phone_dock,
+ .stApp .st-key-navigo_phone_dock:focus-within {display:flex!important;}
+ .st-key-navigo_phone_dock [data-testid="stHorizontalBlock"],
+ .st-key-primary_symptom_grid [data-testid="stHorizontalBlock"] {
+   display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem!important;width:100%;
+ }
+ .st-key-primary_symptom_grid [data-testid="stHorizontalBlock"] {
+   grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.4rem,4vw,1rem)!important;
+ }
+ .st-key-navigo_phone_dock [data-testid="stColumn"],
+ .st-key-primary_symptom_grid [data-testid="stColumn"] {width:100%!important;min-width:0!important;}
+ .st-key-navigo_phone_dock button {min-height:44px;border:0;border-radius:999px;}
+ .st-key-navigo_phone_dock button p {font-size:0!important;}
+ .stApp .st-key-primary_symptom_grid button {
+   min-height:88px;padding:.4rem .2rem;border-radius:14px;
+ }
+ .stApp .st-key-primary_symptom_grid button p {white-space:pre-line;overflow-wrap:anywhere;}
+ .stApp .st-key-symptom_panel {padding:.65rem!important;}
+}
+
 /* Quiet surfaces and a consistent visual hierarchy across the app. */
 #fx-webgl {opacity:.42;}
 #fx-cursor-glow {visibility:hidden;}
@@ -658,10 +708,17 @@ with st.container(key="navigo_header"):
         "Language Help": tr("Language Help", "語言協助"),
         "Visit Guide": tr("Visit Guide", "就醫指南"),
     }
+    nav_icons = {
+        "Home": ":material/home:",
+        "Find Healthcare": ":material/local_hospital:",
+        "Language Help": ":material/translate:",
+        "Visit Guide": ":material/menu_book:",
+    }
     for nav_column, nav_option in zip(header_columns[1:5], nav_options):
         with nav_column:
             st.button(
                 nav_labels[nav_option],
+                icon=nav_icons[nav_option],
                 key="header_nav_" + nav_option.lower().replace(" ", "_"),
                 type="primary" if st.session_state.dash_navigation == nav_option else "secondary",
                 use_container_width=True,
@@ -678,6 +735,40 @@ with st.container(key="navigo_header"):
             f'<a class="navigo-header-emergency" href="tel:119" title="{emg_title}">🚨 {emg_text}</a>',
             unsafe_allow_html=True,
         )
+
+
+with st.container(key="navigo_phone_dock"):
+    for column, destination in zip(st.columns(4), nav_options):
+        column.button(
+            nav_labels[destination], icon=nav_icons[destination],
+            key="phone_nav_" + destination.lower().replace(" ", "_"),
+            type="primary" if st.session_state.dash_navigation == destination else "secondary",
+            use_container_width=True,
+            on_click=lambda target=destination: st.session_state.update(
+                dash_navigation=target, dash_scroll_to_results_top=True
+            ),
+        )
+
+components.html("""<script>
+try {
+    const host = window.parent;
+    const doc = host.document;
+    if (host.navigoDockScroll) doc.removeEventListener('scroll', host.navigoDockScroll, true);
+    const main = doc.querySelector('[data-testid="stMain"]');
+    let last = (main && main.scrollTop) || host.scrollY;
+    host.navigoDockScroll = (event) => {
+        if (event.target !== doc && event.target !== main &&
+            event.target !== doc.scrollingElement &&
+            event.target !== doc.querySelector('[data-testid="stAppViewContainer"]')) return;
+        const y = event.target === doc ? host.scrollY : event.target.scrollTop;
+        if (y < 32 || Math.abs(y - last) > 4) {
+            doc.documentElement.classList.toggle('navigo-scrolling-down', y >= 32 && y > last);
+            last = y;
+        }
+    };
+    doc.addEventListener('scroll', host.navigoDockScroll, {capture:true, passive:true});
+} catch (_) {}
+</script>""", height=0)
 
 
 st.divider()
@@ -744,25 +835,26 @@ if st.session_state.dash_navigation == "Home":
                 st.caption(tr("No matching symptom. Clear the search or select Other Concern.", "找不到相符症狀。請清除搜尋或選擇其他不適。"))
 
             # 3-Column Grid for Primary Symptom Cards (9 cards matching reference)
-            for row_start in range(0, len(visible_primary), 3):
-                cols = st.columns(3)
-                for c_idx, code in enumerate(
-                    visible_primary[row_start : row_start + 3]
-                ):
-                    with cols[c_idx]:
-                        is_active = code in st.session_state.dash_selected
-                        en_name, zh_name, emoji = SYMPTOMS[code]
-                        name = zh_name if is_zh() else en_name
-                        label = f"{emoji} ✓\n{name}" if is_active else f"{emoji}\n{name}"
+            with st.container(key="primary_symptom_grid"):
+                for row_start in range(0, len(visible_primary), 3):
+                    cols = st.columns(3)
+                    for c_idx, code in enumerate(
+                        visible_primary[row_start : row_start + 3]
+                    ):
+                        with cols[c_idx]:
+                            is_active = code in st.session_state.dash_selected
+                            en_name, zh_name, emoji = SYMPTOMS[code]
+                            name = zh_name if is_zh() else en_name
+                            label = f"{emoji} ✓\n{name}" if is_active else f"{emoji}\n{name}"
 
-                        st.button(
-                            label,
-                            key=f"sym_card_{code}",
-                            type="primary" if is_active else "secondary",
-                            use_container_width=True,
-                            on_click=toggle_symptom,
-                            args=(code,),
-                        )
+                            st.button(
+                                label,
+                                key=f"sym_card_{code}",
+                                type="primary" if is_active else "secondary",
+                                use_container_width=True,
+                                on_click=toggle_symptom,
+                                args=(code,),
+                            )
 
             # Secondary specific concerns in clean expander
             with st.expander(
