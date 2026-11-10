@@ -767,8 +767,8 @@ NAVIGO_UNIFORM_HEADER = """
 }
 @media (min-width:601px) and (max-width:1200px) {
  .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
-   grid-template-columns:minmax(0,2fr) repeat(4,44px) minmax(0,.85fr) minmax(0,1.15fr);
-   gap:6px!important;padding-inline:0;
+   grid-template-columns:minmax(0,1.05fr) repeat(4,minmax(44px,.37fr)) minmax(0,.68fr) minmax(0,.89fr);
+   gap:clamp(4px,1vw,10px)!important;padding-inline:0;
  }
  .stApp .st-key-navigo_header [class*="st-key-header_nav_"] button {
    width:44px!important;min-width:0!important;margin-inline:auto!important;
