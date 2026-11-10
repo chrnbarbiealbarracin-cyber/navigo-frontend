@@ -816,8 +816,15 @@ NAVIGO_UNIFORM_HEADER = """
 .stApp [data-testid="stLayoutWrapper"] > .st-key-navigo_header {
  position:relative!important;top:auto;
 }
+.stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
 .stApp .st-key-navigo_header {
- background:#eaf7f5!important;
+ background:#e6f5f2!important;
+ border-radius:18px;
+}
+.stApp .st-key-navigo_header {
+ box-sizing:border-box;
+ padding:.45rem clamp(.4rem,1vw,.85rem)!important;
+ border:1px solid #d5ebe7!important;
 }
 """
 st.markdown("<style>" + NAVIGO_UNIFORM_HEADER + "</style>", unsafe_allow_html=True)
