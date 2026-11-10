@@ -699,7 +699,8 @@ NAVIGO_UNIFORM_HEADER = """
 }
 @media (min-width:601px) and (max-width:1200px) {
  .stApp .st-key-header_nav_find_healthcare button [data-testid="stIconMaterial"] {display:none!important;}
- .stApp .st-key-header_nav_find_healthcare button::before {content:"";width:24px;height:24px;flex:0 0 24px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%2324475a%22%20d%3D%22M9%202h6v2H9zM7%205h10v17h-3v-6h-4v6H7zM1%209h5v13H1zm17%200h5v13h-5z%22%2F%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M11%207h2v2h2v2h-2v2h-2v-2H9V9h2zM2%2012h2v1H2zm0%204h2v1H2zm18-4h2v1h-2zm0%204h2v1h-2z%22%2F%3E%3C%2Fsvg%3E");}
+ .stApp .st-key-header_nav_find_healthcare button {position:relative;}
+ .stApp .st-key-header_nav_find_healthcare button::before {content:"";position:absolute;inset:0;margin:auto;pointer-events:none;width:24px;height:24px;flex:0 0 24px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%2324475a%22%20d%3D%22M9%202h6v2H9zM7%205h10v17h-3v-6h-4v6H7zM1%209h5v13H1zm17%200h5v13h-5z%22%2F%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M11%207h2v2h2v2h-2v2h-2v-2H9V9h2zM2%2012h2v1H2zm0%204h2v1H2zm18-4h2v1h-2zm0%204h2v1h-2z%22%2F%3E%3C%2Fsvg%3E");}
 }
 @media (max-width:600px) {
  .stApp .st-key-phone_nav_find_healthcare button [data-testid="stIconMaterial"] {display:none!important;}
@@ -707,7 +708,8 @@ NAVIGO_UNIFORM_HEADER = """
 }
 @media (min-width:601px) and (max-width:1200px) {
  .stApp .st-key-header_nav_language_help button [data-testid="stIconMaterial"] {display:none!important;}
- .stApp .st-key-header_nav_language_help button::before {content:"";width:24px;height:24px;flex:0 0 24px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23203d70%22%20d%3D%22M12%203c5.5%200%2010%203.6%2010%208s-4.5%208-10%208H9l-5%203%201-5c-2-1.5-3-3.5-3-6%200-4.4%204.5-8%2010-8Z%22%2F%3E%3Cpath%20fill%3D%22%2318a9e0%22%20stroke%3D%22white%22%20stroke-width%3D%22.9%22%20d%3D%22M4%202a2%202%200%200%200-2%202c0%202%201%203.5%203%204l.8-1.6C4.8%206%204.5%205.6%204.4%205A1.5%201.5%200%200%200%204%202Zm4%200a2%202%200%200%200-2%202c0%202%201%203.5%203%204l.8-1.6C8.8%206%208.5%205.6%208.4%205A1.5%201.5%200%200%200%208%202Zm9%2013a2%202%200%200%200-.4%203c-.1.6-.4%201-1.4%201.4L16%2021c2-.5%203-2%203-4a2%202%200%200%200-2-2Zm4%200a2%202%200%200%200-.4%203c-.1.6-.4%201-1.4%201.4L20%2021c2-.5%203-2%203-4a2%202%200%200%200-2-2Z%22%2F%3E%3C%2Fsvg%3E");}
+ .stApp .st-key-header_nav_language_help button {position:relative;}
+ .stApp .st-key-header_nav_language_help button::before {content:"";position:absolute;inset:0;margin:auto;pointer-events:none;width:24px;height:24px;flex:0 0 24px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23203d70%22%20d%3D%22M12%203c5.5%200%2010%203.6%2010%208s-4.5%208-10%208H9l-5%203%201-5c-2-1.5-3-3.5-3-6%200-4.4%204.5-8%2010-8Z%22%2F%3E%3Cpath%20fill%3D%22%2318a9e0%22%20stroke%3D%22white%22%20stroke-width%3D%22.9%22%20d%3D%22M4%202a2%202%200%200%200-2%202c0%202%201%203.5%203%204l.8-1.6C4.8%206%204.5%205.6%204.4%205A1.5%201.5%200%200%200%204%202Zm4%200a2%202%200%200%200-2%202c0%202%201%203.5%203%204l.8-1.6C8.8%206%208.5%205.6%208.4%205A1.5%201.5%200%200%200%208%202Zm9%2013a2%202%200%200%200-.4%203c-.1.6-.4%201-1.4%201.4L16%2021c2-.5%203-2%203-4a2%202%200%200%200-2-2Zm4%200a2%202%200%200%200-.4%203c-.1.6-.4%201-1.4%201.4L20%2021c2-.5%203-2%203-4a2%202%200%200%200-2-2Z%22%2F%3E%3C%2Fsvg%3E");}
 }
 @media (max-width:600px) {
  .stApp .st-key-phone_nav_language_help button [data-testid="stIconMaterial"] {display:none!important;}
