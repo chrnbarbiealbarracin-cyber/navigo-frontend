@@ -595,20 +595,21 @@ NAVIGO_UNIFORM_HEADER = """
 .st-key-navigo_header .brand-subtitle {white-space:normal;}
 @media (max-width: 1200px) {
  .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
-   display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:.75rem!important;
+   display:grid!important;grid-template-columns:minmax(105px,1.2fr) repeat(6,minmax(0,1fr));gap:.55rem!important;
  }
  .stApp .st-key-navigo_header [data-testid="stColumn"] {
    width:100%!important;min-width:0!important;
  }
- .stApp .st-key-navigo_header [data-testid="stColumn"]:first-child {grid-column:1/-1;}
+ .stApp .st-key-navigo_header [data-testid="stColumn"]:first-child {grid-column:1;grid-row:1;}
  .stApp .st-key-navigo_header button,
  .stApp .st-key-navigo_header a.navigo-header-emergency {white-space:normal!important;}
  .st-key-symptom_panel button {overflow-wrap:anywhere;}
 }
 @media (max-width: 900px) {
  .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
-   grid-template-columns:repeat(3,minmax(0,1fr));
+   grid-template-columns:minmax(92px,1fr) repeat(3,minmax(0,1fr));
  }
+ .stApp .st-key-navigo_header [data-testid="stColumn"]:first-child {grid-row:1 / span 2;}
  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > :is(.st-key-symptom_panel,.st-key-live_result_cards)) {
    flex-direction:column!important;
  }
@@ -616,10 +617,14 @@ NAVIGO_UNIFORM_HEADER = """
    width:100%!important;min-width:0!important;flex:auto!important;
  }
 }
-@media (max-width: 480px) {
+@media (max-width: 600px) {
  .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
-   grid-template-columns:repeat(2,minmax(0,1fr));
+   grid-template-columns:minmax(65px,.75fr) repeat(2,minmax(0,1fr));gap:.4rem!important;
  }
+ .stApp .st-key-navigo_header [data-testid="stColumn"]:first-child {grid-row:1 / span 3;}
+ .st-key-navigo_header .brand-subtitle {display:none;}
+ .stApp .st-key-navigo_header button,
+ .stApp .st-key-navigo_header a.navigo-header-emergency {padding:0 4px!important;}
 }
 
 /* Quiet surfaces and a consistent visual hierarchy across the app. */

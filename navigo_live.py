@@ -296,8 +296,8 @@ def render_result_cards(st, tr, zh, result):
         valid = [point for point in positions.values() if point]
         if focus:
             focused = next(f for f in items if str(f['facility_id']) == focus)
-            st.caption(focused.get('name_zh' if zh else 'name_en') or focused['name_zh'])
-            st.map([positions[focus]], zoom=16, use_container_width=True)
+            st.caption(facility_display_names(focused, zh)[0])
+            st.map([positions[focus]], zoom=16, size=6, use_container_width=True)
             if st.button(tr('Show all results on this page', '顯示本頁所有院所'), key='live_map_reset'):
                 st.session_state.live_map_focus = None
                 st.rerun()
