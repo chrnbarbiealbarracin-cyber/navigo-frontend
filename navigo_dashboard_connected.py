@@ -795,17 +795,18 @@ NAVIGO_UNIFORM_HEADER = """
 @media (max-width:600px) {
  .stApp .st-key-navigo_phone_dock {
    inset-inline:0!important;transform:none!important;
-   width:min(204px, calc(100vw - 24px))!important;
+   width:min(236px, calc(100vw - 24px))!important;
    margin-inline:auto!important;padding:4px!important;
  }
  .stApp .st-key-navigo_phone_dock [data-testid="stHorizontalBlock"] {
-   grid-template-columns:repeat(4,minmax(0,1fr));gap:4px!important;
+   grid-template-columns:repeat(4,minmax(0,1fr));gap:12px!important;justify-items:center;
  }
  .stApp .st-key-navigo_phone_dock [data-testid="stButton"] button {
    width:min(100%,44px)!important;min-height:44px!important;
    height:44px!important;padding:0!important;margin-inline:auto!important;
+   position:relative;display:grid!important;place-items:center;
  }
- .stApp .st-key-navigo_phone_dock button::before {width:20px;height:20px;flex-basis:20px;}
+ .stApp .st-key-navigo_phone_dock button::before {position:absolute;inset:0;margin:auto;width:20px;height:20px;}
 }
 /* Keep the navigation and its divider in one pinned surface. */
 .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
@@ -827,6 +828,20 @@ html.navigo-header-scrolled .stApp .st-key-navigo_header:not([data-testid="stLay
 .stApp .st-key-navigo_header {
  padding-block:10px!important;
  box-shadow:inset 0 -1px #c9dfdb;
+}
+@media (max-width:600px) {
+ .stApp .block-container {padding-top:4px!important;}
+ .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
+ .stApp .st-key-navigo_header {top:0;}
+ .stApp [data-testid="stLayoutWrapper"] > .st-key-navigo_header {top:auto;}
+ .stApp .st-key-navigo_header {padding-block:4px!important;margin-bottom:-8px;}
+ .stApp .st-key-navigo_header .navigo-wordmark {max-width:108px;}
+ .stApp .st-key-navigo_header .brand-subtitle {font-size:10px;line-height:1.15;}
+ .stApp .st-key-navigo_header :is(button[data-testid="stPopoverButton"],a.navigo-header-emergency) {
+   height:36px!important;min-height:36px!important;max-height:36px!important;
+   padding-inline:4px!important;font-size:12px!important;line-height:1.2!important;
+ }
+ .stApp .st-key-navigo_header button[data-testid="stPopoverButton"] p {font-size:12px!important;}
 }
 """
 st.markdown("<style>" + NAVIGO_UNIFORM_HEADER + "</style>", unsafe_allow_html=True)
