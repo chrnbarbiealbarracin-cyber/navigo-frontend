@@ -906,7 +906,7 @@ html.navigo-header-scrolled .stApp .st-key-navigo_header:not([data-testid="stLay
  box-shadow:inset 0 -1px #c9dfdb;
 }
 @media (max-width:600px) {
- .stApp .block-container {padding-top:15px!important;}
+ .stApp .block-container {padding-top:8px!important;}
  .stApp [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(
      [data-testid="stMarkdownContainer"]:has(> style):not(:has(> :not(style)))
  ) {display:none!important;}
@@ -927,7 +927,7 @@ html.navigo-header-scrolled .stApp .st-key-navigo_header:not([data-testid="stLay
 /* Reserve room below the navigation so the sticky surface covers the entire header. */
 .stApp .st-key-navigo_header {padding-block-end:20px!important;}
 @media (max-width:600px) {
- .stApp .st-key-navigo_header {padding-block-end:20px!important;}
+ .stApp .st-key-navigo_header {padding-block-end:6px!important;}
  .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header) {
    margin-bottom:calc(-1 * var(--st-spacing, 1rem));
  }
@@ -967,7 +967,7 @@ if st.session_state.dash_navigation != "Home":
         .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
         .stApp .st-key-navigo_header {display:none!important;}
         .stApp .st-key-navigo_phone_dock {display:flex!important;}
-        .stApp .block-container {padding-top:28px!important;padding-bottom:calc(140px + env(safe-area-inset-bottom, 0px))!important;}
+        .stApp .block-container {padding-top:12px!important;padding-bottom:calc(140px + env(safe-area-inset-bottom, 0px))!important;}
     }
     </style>
     """, unsafe_allow_html=True)
@@ -1159,6 +1159,55 @@ st.markdown("""
 }
 .badge-standard {background: #CCFBF1; color: #115E59;}
 .badge-urgent {background: #FEE2E2; color: #991B1B;}
+
+/* Inline radio controls retain native selection and keyboard behavior. */
+.stApp .st-key-live_facility_type [role="radiogroup"] {
+    gap: .25rem .85rem;
+    flex-wrap: wrap;
+}
+.stApp .st-key-live_facility_type [role="radiogroup"] label {
+    position: relative;
+    margin: 0;
+    padding: .5rem .25rem;
+    border-bottom: 3px solid #D6E5E7;
+    cursor: pointer;
+}
+.stApp .st-key-live_facility_type [role="radiogroup"] label > div:first-child {
+    position: absolute;
+    opacity: 0;
+}
+.stApp .st-key-live_facility_type label:has(input:checked) {
+    border-bottom-color: #0F766E;
+}
+.stApp .st-key-live_facility_type label:is(:hover, :has(input:checked)) p {color:#0F766E;}
+.stApp .st-key-live_facility_type label:focus-within {
+    outline:2px solid #0F766E;
+    outline-offset:2px;
+}
+@media (max-width:600px) {
+    .stApp .block-container > [data-testid="stVerticalBlock"] >
+        :is([data-testid="stElementContainer"], [data-testid="stLayoutWrapper"]):has(
+            :is([data-testid="stMarkdownContainer"]:has(> style):not(:has(> :not(style))),
+                iframe[height="0"])
+        ):not(:has([data-testid="stVerticalBlock"])) {display:none!important;}
+    .stApp .st-key-navigo_phone_dock {
+        background:rgba(241,252,250,.76)!important;
+        border:1px solid rgba(255,255,255,.9);
+        backdrop-filter:blur(16px) saturate(145%);
+        -webkit-backdrop-filter:blur(16px) saturate(145%);
+        box-shadow:inset 0 1px 0 #FFFFFFCC, 0 6px 22px #12314F26;
+    }
+    .stApp .st-key-navigo_phone_dock .stButton button[kind="secondary"] {
+        background:transparent!important;
+        border-color:transparent!important;
+        box-shadow:none!important;
+    }
+    .stApp .st-key-navigo_phone_dock .stButton button[kind="primary"] {
+        background:rgba(15,118,110,.13)!important;
+        border-color:#0F766E55!important;
+        box-shadow:none!important;
+    }
+}
 </style>
 """, unsafe_allow_html=True)
 def render_language_phrases(phrases):
@@ -1935,7 +1984,7 @@ st.markdown(
         </div>
         <div class="footer-emergency-row">
             <div class="emergency-pill">
-                <span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#DAF1F0" stroke="#178B95" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16 M6 17h12v-5a6 6 0 0 0-12 0z M12 2v2 M3 6l2 2 M21 6l-2 2"/></svg></span>
+                <span aria-hidden="true">🚨</span>
                 <span>"""
     + tr("Medical Emergency in Taiwan? Call 119", "臺灣緊急醫療救護：請立即撥打 119")
     + """</span>
