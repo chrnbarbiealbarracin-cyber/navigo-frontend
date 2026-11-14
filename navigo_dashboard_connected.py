@@ -967,7 +967,7 @@ if st.session_state.dash_navigation != "Home":
         .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
         .stApp .st-key-navigo_header {display:none!important;}
         .stApp .st-key-navigo_phone_dock {display:flex!important;}
-        .stApp .block-container {padding-top:2px!important;padding-bottom:calc(140px + env(safe-area-inset-bottom, 0px))!important;}
+        .stApp .block-container[data-testid="stMainBlockContainer"] {padding-top:62px!important;padding-bottom:calc(140px + env(safe-area-inset-bottom, 0px))!important;}
     }
     </style>
     """, unsafe_allow_html=True)
@@ -977,7 +977,7 @@ if st.session_state.dash_navigation == "Home":
     <style>
     @media (max-width:600px) {
         .stApp .block-container:has(.st-key-navigo_header) {
-            padding-top:50px!important;
+            padding-top:80px!important;
         }
         .stApp .st-key-navigo_header {
             padding-block-end:16px!important;
@@ -1177,30 +1177,19 @@ st.markdown("""
 .badge-standard {background: #CCFBF1; color: #115E59;}
 .badge-urgent {background: #FEE2E2; color: #991B1B;}
 
-/* Inline radio controls retain native selection and keyboard behavior. */
-.stApp .st-key-live_facility_type [role="radiogroup"] {
-    gap: .25rem .85rem;
-    flex-wrap: wrap;
+/* Underlined facility filters. */
+.stApp .st-key-live_facility_type button {
+    border:0!important;
+    border-radius:0!important;
+    border-bottom:3px solid #D6E5E7!important;
+    background:transparent!important;
+    box-shadow:none!important;
 }
-.stApp .st-key-live_facility_type [role="radiogroup"] label {
-    position: relative;
-    margin: 0;
-    padding: .5rem .25rem;
-    border-bottom: 3px solid #D6E5E7;
-    cursor: pointer;
+.stApp .st-key-live_facility_type button[aria-pressed="true"] {
+    color:#0F766E!important;
+    border-bottom-color:#0F766E!important;
 }
-.stApp .st-key-live_facility_type [role="radiogroup"] label > :not([data-testid="stWidgetLabel"], [data-testid="stMarkdownContainer"]):not(:has([data-testid="stMarkdownContainer"])) {
-    position:absolute!important;
-    width:1px!important;
-    height:1px!important;
-    overflow:hidden!important;
-    clip-path:inset(50%);
-}
-.stApp .st-key-live_facility_type label:has(input:checked) {
-    border-bottom-color: #0F766E;
-}
-.stApp .st-key-live_facility_type label:is(:hover, :has(input:checked)) p {color:#0F766E;}
-.stApp .st-key-live_facility_type label:has(input:focus-visible) {
+.stApp .st-key-live_facility_type button:focus-visible {
     outline:2px solid #0F766E;
     outline-offset:2px;
 }

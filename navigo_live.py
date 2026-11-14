@@ -307,7 +307,6 @@ def render_result_cards(st, tr, zh, result):
                 if district:
                     tag_html += '<span class="facility-tag">' + escape(district) + '</span>'
                 # Show matching departments and preview extra registered departments.
-                # The full source-listed set is shown in the expander below.
                 shown = specialties['matched'][:2]
                 tag_html += ''.join(
                     '<span class="facility-tag facility-tag-match">' + escape(name) + '</span>'
@@ -328,9 +327,9 @@ def render_result_cards(st, tr, zh, result):
                     tag_html += '<span class="facility-tag tag-online">✓ ' + tr('Online booking', '支援網路掛號') + '</span>'
                 primary_name, secondary_name = facility_display_names(fac, zh)
                 building = (
-                    'M4 21V5h16v16H4z M9 9h6m-3-3v6 M9 21v-6h6v6'
+                    'M2 21V10h5V4h10v6h5v11 M2 21h20 M9 21v-5h6v5 M10 9h4m-2-2v4 M4 13h1m-1 3h1m14-3h1m-1 3h1'
                     if facility_kind == 'hospital'
-                    else 'M3 11l9-7 9 7 M5 10v11h14V10 M9 15h6m-3-3v6'
+                    else 'M3 3h18v3H3z M5 6v15h14V6 M2 21h20 M10 21v-5h4v5 M9 10h2V8h2v2h2v2h-2v2h-2v-2H9z'
                 )
                 facility_symbol = (
                     '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" '
@@ -339,7 +338,7 @@ def render_result_cards(st, tr, zh, result):
                 )
                 with st.container(border=True, key='facility_card_' + fid):
                     st.markdown(f'''<div class="facility-header-row">
-                    <div class="facility-badge-num badge-green" aria-hidden="true">{facility_symbol}</div>
+                    <div class="facility-badge-num" style="background:#EEF2F6;color:#25384A" aria-hidden="true">{facility_symbol}</div>
                     <div><div class="facility-name-main">{escape(primary_name)}</div>
                     <div class="facility-name-sub">{escape(secondary_name)}</div>{tag_html}</div></div>''', unsafe_allow_html=True)
                     care = verified_provider_care(fac, zh)
@@ -376,47 +375,6 @@ def render_result_cards(st, tr, zh, result):
                             f"Rule-matched symptoms: {evidence['matched_count']} / {evidence['selected_count']} (not confirmation this clinic handles every concern)",
                             f"規則相符的症狀：{evidence['matched_count']} / {evidence['selected_count']}（不代表本院所能處理所有不適）",
                         ))
-                    with st.expander(tr('Why this facility? · Listed departments', '為何顯示這間院所？· 登錄科別')):
-                        if care:
-                            st.caption(tr('Source for clinic-advertised care: ', '院所自行公布的服務資訊來源：') + care['source_url'])
-                        if (fac.get('specialty_evidence_level') ==
-                                'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY'):
-                            official_specialties = fac.get('nhia_registered_specialties') or []
-                            official_names = [d.get('name_zh' if zh else 'name_en') for d in official_specialties
-                                              if isinstance(d, dict) and isinstance(d.get('name_zh' if zh else 'name_en'), str)]
-                            if official_names:
-                                st.write(tr('NHIA-registered department(s): ', '健保登錄科別：')
-                                         + '、'.join(official_names))
-                        if specialties['listed']:
-                            department_label = tr('All directory-listed departments: ', '目錄登錄的全部科別：')
-                            if fac.get('specialty_evidence_level') == 'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY':
-                                department_label = tr('All Navigo directory categories (manual override): ', 'NAVIGO 目錄分類（人工調整）：')
-                            st.write(department_label
-                                     + '、'.join(specialties['listed']))
-                        else:
-                            st.caption(tr('Registered department details are unavailable.', '目前未提供登錄科別明細。'))
-                        st.caption(tr('Listed departments may not reflect current consultations or advertised services. Please confirm before visiting.',
-                                      '登錄科別不一定代表目前門診或廣告服務，前往前請先確認。'))
-                        if fac.get('specialty_evidence_level') == 'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY':
-                            st.warning(tr(
-                                'This facility has a Navigo-specific category override that differs from its registered department. Verify its available services before visiting.',
-                                '此院所的 Navigo 分類與官方登錄科別不同，請先確認實際提供的服務。'
-                            ))
-                        if evidence['departments']:
-                            st.write(tr('Listed matching department(s): ', '目錄中相符的科別：') + '、'.join(evidence['departments']))
-                        if evidence['evidence_available'] and evidence['selected_count']:
-                            st.write(tr('Supported symptom matches: ', '有規則支援的相符症狀：')
-                                     + f"{evidence['matched_count']} / {evidence['selected_count']}")
-                            if evidence['matched']:
-                                st.write(tr('Matched: ', '相符：') + '、'.join(evidence['matched']))
-                            if evidence['not_matched']:
-                                st.write(tr('No matching rule at this facility for: ', '此院所未符合下列症狀的規則：') + '、'.join(evidence['not_matched']))
-                                st.caption(tr('This facility matches part of your selection; it may not cover every concern.',
-                                              '此院所僅符合部分選項，可能無法處理所有不適。'))
-                        else:
-                            st.write(tr('Symptom-level match evidence was not supplied by the API.', 'API 未提供逐項症狀的對應依據。'))
-                        st.caption(tr('A rule match describes directory coverage, not a probability, diagnosis, quality rating or appointment availability.',
-                                      '規則相符僅表示目錄中的科別對應，不代表機率、診斷、品質評分或可掛號名額。'))
                     st.caption(tr('Entrance: verified in the supplied record' if entrance_verified(fac) else 'Entrance: not verified in the supplied record',
                                   '入口：所提供紀錄標示已查核' if entrance_verified(fac) else '入口：所提供紀錄未標示已查核'))
                     a, b = st.columns(2)
@@ -532,12 +490,13 @@ def render_live_recommendations(st, tr, zh, selected):
             'hospital': tr('Hospitals', '醫院'),
             'clinic': tr('Clinics', '診所'),
         }
-        facility_type = st.radio(
+        facility_type = st.segmented_control(
             tr('Type of healthcare facility', '醫療院所類型'),
             options=('all', 'hospital', 'clinic'),
             format_func=lambda value: facility_kind_labels[value],
-            key='live_facility_type', on_change=remember, horizontal=True,
+            key='live_facility_type', on_change=remember,
         )
+        facility_type = facility_type or 'all'
         if facility_type == 'all':
             st.caption(tr(
                 'All includes hospitals, clinics, public health centers and other listed facilities.',
