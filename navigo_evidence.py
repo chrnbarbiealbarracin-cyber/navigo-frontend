@@ -27,6 +27,35 @@ def match_evidence(facility, result, catalog, zh=False):
     }
 
 
+def listed_specialties(facility, zh=False):
+    """Return all directory-listed departments and those matching this query.
+
+    This is not medical verification of currently offered services. It uses the
+    backend's existing all_listed_specialties field, never inferring specialties
+    from Google Maps names or free-text business descriptions.
+    """
+    raw = facility.get('all_listed_specialties')
+    if not isinstance(raw, list):
+        raw = []
+    matched_codes = {str(c) for c in (facility.get('matched_department_codes') or [])}
+    listed, matched, other, seen = [], [], [], set()
+    for entry in raw:
+        if not isinstance(entry, dict):
+            continue
+        code = str(entry.get('department_code') or '').strip()
+        label = str(entry.get('name_zh' if zh else 'name_en') or entry.get('name_zh')
+                    or entry.get('name_en') or code).strip()
+        if not code or not label or code in seen:
+            continue
+        seen.add(code)
+        listed.append(label)
+        if code in matched_codes:
+            matched.append(label)
+        else:
+            other.append(label)
+    return {'listed': listed, 'matched': matched, 'other': other, 'count': len(listed)}
+
+
 def ranking_description(result, zh=False):
     method = result.get('ranking_method')
     if method == 'straight_line_distance_ascending_then_symptom_coverage':
