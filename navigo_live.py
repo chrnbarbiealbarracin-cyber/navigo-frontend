@@ -339,7 +339,7 @@ def render_result_cards(st, tr, zh, result):
                 )
                 with st.container(border=True, key='facility_card_' + fid):
                     st.markdown(f'''<div class="facility-header-row">
-                    <div class="facility-badge-num" style="background:#DAF1F0;color:#178B95" aria-hidden="true">{facility_symbol}</div>
+                    <div class="facility-badge-num badge-green" aria-hidden="true">{facility_symbol}</div>
                     <div><div class="facility-name-main">{escape(primary_name)}</div>
                     <div class="facility-name-sub">{escape(secondary_name)}</div>{tag_html}</div></div>''', unsafe_allow_html=True)
                     care = verified_provider_care(fac, zh)
@@ -354,16 +354,6 @@ def render_result_cards(st, tr, zh, result):
                         </div>''', unsafe_allow_html=True)
                         st.caption(tr('Advertised by the provider; not an additional NHIA registration. Confirm current services before visiting.',
                                       '以上為院所自行介紹的服務，不代表新增健保登錄科別；請於就醫前確認實際服務。'))
-                    elif specialties['listed']:
-                        # Label manual overrides honestly; don't call them official NHIA codes.
-                        label = tr('NHIA / DIRECTORY-LISTED DEPARTMENTS', '健保／目錄登錄科別')
-                        if fac.get('specialty_evidence_level') == 'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY':
-                            label = tr('NAVIGO DIRECTORY CATEGORY (MANUAL OVERRIDE)', 'NAVIGO 目錄分類（人工調整）')
-                        department_names = ' · '.join(specialties['listed'])
-                        st.markdown(f'''<div class="facility-care-focus">
-                            <div class="facility-care-label">{escape(label)}</div>
-                            <div class="facility-care-title">{escape(department_names)}</div>
-                        </div>''', unsafe_allow_html=True)
                     st.markdown(f'''<div class="facility-meta">📍 {escape(fac['address_zh'])}</div>
                         <div class="facility-meta">☎️ {escape(fac.get('phone') or tr('Phone not provided', '未提供電話'))}</div>''', unsafe_allow_html=True)
                     maps_alias = (fac.get('google_maps_listing_name_zh') or '').strip()

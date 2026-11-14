@@ -972,6 +972,23 @@ if st.session_state.dash_navigation != "Home":
     </style>
     """, unsafe_allow_html=True)
 
+if st.session_state.dash_navigation == "Home":
+    st.html("""
+    <style>
+    @media (max-width:600px) {
+        .stApp .block-container:has(.st-key-navigo_header) {
+            padding-top:50px!important;
+        }
+        .stApp .st-key-navigo_header {
+            padding-block-end:16px!important;
+        }
+        .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header) {
+            margin-bottom:0;
+        }
+    }
+    </style>
+    """)
+
 with st.container(key="navigo_header"):
     # One shared row prevents independent nested rows from drifting vertically.
     header_columns = st.columns([1.9, .8, 1.25, 1.18, 1.0, 1.05, 1.25], gap="small", vertical_alignment="center")
