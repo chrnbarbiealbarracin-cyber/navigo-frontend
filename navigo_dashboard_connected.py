@@ -445,16 +445,17 @@ SYMPTOM_ART = {
 symptom_styles = ["""
 .stApp .st-key-symptom_panel :is([class*="st-key-sym_card_"], [class*="st-key-sym_sec_"]) button {
     position: relative;
-    display: grid;
-    place-items: center;
-    min-height: 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 80px;
 }
-.stApp .st-key-symptom_panel :is([class*="st-key-sym_card_"], [class*="st-key-sym_sec_"]) button [data-testid="stMarkdownContainer"] {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+.stApp .st-key-symptom_panel :is([class*="st-key-sym_card_"], [class*="st-key-sym_sec_"]) button p {
+    text-align: center;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
 }
  .stApp .st-key-symptom_panel :is([class*="st-key-sym_card_"], [class*="st-key-sym_sec_"]) button[kind="primary"]::after {
     content: "✓" / "";
@@ -466,8 +467,8 @@ symptom_styles = ["""
 for code, (_, _, emoji) in SYMPTOMS.items():
     art = SYMPTOM_ART.get(code)
     appearance = (
-        f'content:"";width:36px;height:36px;background:center/contain no-repeat url("data:image/png;base64,{art}");'
-        if art else f'content:{json.dumps(emoji, ensure_ascii=False)};font-size:24px;'
+        f'content:"";width:36px;height:36px;background:#178b95;flex:none;mask:center/contain no-repeat url("data:image/png;base64,{art}");'
+        if art else f'content:{json.dumps(emoji, ensure_ascii=False)};font-size:24px;filter:brightness(0) saturate(100%) invert(43%) sepia(98%) saturate(432%) hue-rotate(139deg) brightness(94%) contrast(91%);'
     )
     symptom_styles.append(
         f'.stApp .st-key-symptom_panel :is(.st-key-sym_card_{code}, .st-key-sym_sec_{code}) button::before'
@@ -1067,7 +1068,7 @@ if st.session_state.dash_navigation == "Home":
                             is_active = code in st.session_state.dash_selected
                             en_name, zh_name, _ = SYMPTOMS[code]
                             name = zh_name if is_zh() else en_name
-                            label = f"{name} ✓" if is_active else name
+                            label = name
 
                             st.button(
                                 label,
@@ -1096,7 +1097,7 @@ if st.session_state.dash_navigation == "Home":
                             is_active = code in st.session_state.dash_selected
                             en_name, zh_name, _ = SYMPTOMS[code]
                             name = zh_name if is_zh() else en_name
-                            label = f"{name} ✓" if is_active else name
+                            label = name
 
                             st.button(
                                 label,
