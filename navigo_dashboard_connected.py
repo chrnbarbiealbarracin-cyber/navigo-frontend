@@ -1120,6 +1120,20 @@ st.markdown("""
     .stApp .block-container {padding-top:0!important;}
     .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header) {margin-top:-26px;}
 }
+/* Match the transparent registration panel and frost the result cards. */
+.stApp .st-key-communication_panel,
+.stApp .st-key-navigo_nearby_care [data-testid="stExpander"] > details {
+    background:transparent!important;
+    box-shadow:none!important;
+}
+.stApp .st-key-symptom_panel,
+.stApp .st-key-live_result_cards [class*="st-key-facility_card_"] {
+    background:rgba(255,255,255,.62)!important;
+    border:1px solid rgba(103,155,165,.27)!important;
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    box-shadow:0 3px 14px rgba(18,49,79,.06)!important;
+}
 /* Flat language and emergency controls across screen sizes. */
 .stApp .st-key-navigo_header :is(button[data-testid="stPopoverButton"], a.navigo-header-emergency):is(:link,:visited,:hover,:active,:focus,button) {
     width:100%!important;
