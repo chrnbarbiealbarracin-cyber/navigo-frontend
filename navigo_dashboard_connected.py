@@ -472,7 +472,7 @@ for code, (_, _, emoji) in SYMPTOMS.items():
     )
     symptom_styles.append(
         f'.stApp .st-key-symptom_panel :is(.st-key-sym_card_{code}, .st-key-sym_sec_{code}) button::before'
-        + "{opacity:0.96;" + appearance + "}"
+        + "{opacity:0.80;" + appearance + "}"
     )
 st.markdown("<style>" + "".join(symptom_styles) + "</style>", unsafe_allow_html=True)
 
