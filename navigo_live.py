@@ -333,13 +333,13 @@ def render_result_cards(st, tr, zh, result):
                 )
                 facility_symbol = (
                     '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" '
-                    'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
-                    f'stroke-linejoin="round"><path d="{building}"/></svg>'
+                    'stroke="#178B95" stroke-width="2.8" stroke-linecap="round" '
+                    f'stroke-linejoin="round"><path d="{building}"/><path d="{building}" stroke="#12314F" stroke-width="1.4"/></svg>'
                 )
                 with st.container(border=True, key='facility_card_' + fid):
                     st.markdown(f'''<div class="facility-header-row">
                     <div class="facility-badge-num" style="background:#EEF2F6;color:#25384A" aria-hidden="true">{facility_symbol}</div>
-                    <div><div class="facility-name-main">{escape(primary_name)}</div>
+                    <div><div class="facility-name-main" style="color:#178B95">{escape(primary_name)}</div>
                     <div class="facility-name-sub">{escape(secondary_name)}</div>{tag_html}</div></div>''', unsafe_allow_html=True)
                     care = verified_provider_care(fac, zh)
                     if care:
@@ -465,7 +465,8 @@ def render_manual_area_selection(st, tr, zh):
 
 def render_live_recommendations(st, tr, zh, selected):
     with st.container(border=True):
-        st.subheader(tr('Healthcare matching how you feel', '依您的不適尋找醫療資源'))
+        with st.container(key='navigo_matching_title'):
+            st.subheader(tr('Healthcare matching how you feel', '依您的不適尋找醫療資源'))
         ids, unmapped = selected_api_ids(st, selected)
         if unmapped:
             st.write(tr('Communication-only selections: ', '僅用於溝通小卡的選項：') + '、'.join(str(c).replace('_', ' ').title() for c in unmapped))
