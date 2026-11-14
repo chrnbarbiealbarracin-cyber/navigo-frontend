@@ -20,7 +20,7 @@ from urllib.parse import urlencode
 from html import escape
 import streamlit as st
 import streamlit.components.v1 as components
-from navigo_live import render_live_recommendations, prepare_symptom_catalog, safe_link
+from navigo_live import render_live_recommendations, prepare_symptom_catalog
 from navigo_evidence import offline_card
 
 try:
@@ -869,14 +869,14 @@ NAVIGO_UNIFORM_HEADER = """
 @media (max-width:600px) {
  .stApp .st-key-navigo_phone_dock {
    inset-inline:0!important;transform:none!important;
-   width:min(236px, calc(100vw - 24px))!important;
+   width:min(320px, calc(100vw - 24px))!important;
    margin-inline:auto!important;padding:4px!important;
  }
  .stApp .st-key-navigo_phone_dock [data-testid="stHorizontalBlock"] {
    grid-template-columns:repeat(4,minmax(0,1fr));gap:12px!important;justify-items:center;
  }
  .stApp .st-key-navigo_phone_dock [data-testid="stButton"] button {
-   width:min(100%,44px)!important;min-height:44px!important;
+   width:100%!important;min-height:44px!important;border-radius:999px!important;
    height:44px!important;padding:0!important;margin-inline:auto!important;
    position:relative;display:grid!important;place-items:center;
  }
@@ -907,6 +907,10 @@ html.navigo-header-scrolled .stApp .st-key-navigo_header:not([data-testid="stLay
 }
 @media (max-width:600px) {
  .stApp .block-container {padding-top:4px!important;}
+ .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header) {margin-top:-50px;}
+ .stApp .st-key-navigo_phone_dock {box-sizing:border-box;}
+ .stApp .st-key-navigo_phone_dock [data-testid="stButton"] {width:100%;}
+
  .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
  .stApp .st-key-navigo_header {position:relative!important;top:auto;}
  .stApp .st-key-navigo_header {padding-block:4px!important;margin-bottom:-8px;}
@@ -1109,6 +1113,18 @@ st.markdown("""
     vertical-align:-.13em;
     margin-inline-end:.4em;
     background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23178B95' stroke='%23102C49' stroke-width='1.5' d='M3 4h18v12H10l-5 4v-4H3z'/%3E%3Cpath stroke='white' stroke-width='1.5' stroke-linecap='round' d='M7 8h10M7 12h7'/%3E%3C/svg%3E");
+}
+ .stApp .st-key-communication_panel :is(
+    [data-testid="stExpander"] summary p,
+    [data-testid="stDownloadButton"] button p
+)::before {
+    content:"";
+    display:inline-block;
+    width:1em;
+    height:1em;
+    vertical-align:-.13em;
+    margin-inline-end:.4em;
+    background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='4' y='3' width='16' height='18' rx='3' fill='%23178B95' stroke='%23102C49' stroke-width='1.5'/%3E%3Cpath d='M8 8h8M8 12h8M8 16h5' stroke='white' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 .medical-card {padding: 1rem 1.25rem; margin-bottom: .75rem;}
 .medical-card h3 {font-size: 1rem; padding: 0;}
@@ -1605,8 +1621,8 @@ if st.session_state.dash_navigation == "Home":
                 # STEP 15G.9: Reception-friendly display
                 with st.expander(
                     tr(
-                        "🏥 Show Large Communication Card",
-                        "🏥 顯示大字版雙語溝通小卡",
+                        "Show Large Communication Card",
+                        "顯示大字版雙語溝通小卡",
                     ),
                     expanded=False,
                 ):
@@ -1646,7 +1662,7 @@ if st.session_state.dash_navigation == "Home":
                     )
 
                 st.download_button(
-                    label=tr("⬇️ Save Bilingual Card (.txt)", "⬇️ 儲存雙語溝通小卡 (.txt)"),
+                    label=tr("Save Bilingual Card (.txt)", "儲存雙語溝通小卡 (.txt)"),
                     disabled=not st.session_state.get(
                         "dash_card_review_confirmed", False
                     ),
@@ -1665,7 +1681,7 @@ if st.session_state.dash_navigation == "Home":
                 )
                 st.caption(tr("Open the saved HTML file in a browser to read, copy or print it without reconnecting to Navigo.",
                               "可用瀏覽器開啟已儲存的 HTML 檔案，無須重新連接 Navigo 即可閱讀、複製或列印。"))
-                with st.expander(tr("📋 View and copy complete text", "📋 檢視並複製完整文字")):
+                with st.expander(tr("View and copy complete text", "檢視並複製完整文字")):
                     st.code(raw_summary, language=None)
                     st.caption(tr(
                         "The copy icon in the code area copies the entire bilingual summary.",
@@ -1700,60 +1716,7 @@ if st.session_state.dash_navigation == "Home":
 
 elif st.session_state.dash_navigation == "Find Healthcare":
 
-    care_tab, directory_tab, evidence_tab = st.tabs([
-        tr("Care Navigator", "就醫導航"),
-        tr("Facility Directory", "院所目錄"),
-        tr("Clinical Evidence & Sources", "審查與資料來源"),
-    ])
-    with care_tab:
-        render_live_recommendations(st, tr, is_zh(), st.session_state.dash_selected)
-    with directory_tab:
-        st.caption(tr(
-            "Selected Kaohsiung facilities from the local directory.",
-            "以下為本地目錄收錄的部分高雄院所。",
-        ))
-        query = st.text_input(
-            tr("Search facilities by name, district, or address", "搜尋院所名稱、行政區或地址"),
-            key="portal_directory_query",
-        ).strip().casefold()
-        facilities = [
-            facility for facility in get_facilities()
-            if query in " ".join(
-                str(facility.get(field) or "") for field in
-                ("name_en", "name_zh", "district_en", "district_zh", "address_zh")
-            ).casefold()
-        ]
-        if not facilities:
-            st.info(tr("No matching facilities.", "找不到符合的院所。"))
-        for facility in facilities:
-            name = facility.get("name_zh" if is_zh() else "name_en") or facility["name_zh"]
-            website = safe_link(facility.get("website_url"))
-            st.markdown(
-                '<article class="medical-card"><h3>' + escape(name) + '</h3><p>'
-                + escape(facility.get("address_zh") or "") + '</p>'
-                + (f'<a href="{escape(website)}" target="_blank" rel="noopener noreferrer">'
-                   + tr("Facility website", "院所網站") + '</a>' if website else "")
-                + '</article>',
-                unsafe_allow_html=True,
-            )
-    with evidence_tab:
-        st.markdown(tr(
-            "Navigo maps selected symptoms to potentially relevant departments using rules. "
-            "An independent physician reviewed 27 symptom-to-department rules for suitability "
-            "as navigation options. Facility records come from the directory and department matches "
-            "come from the recommendation API.",
-            "Navigo 透過規則將選擇的不適對應至可能相關的科別。獨立醫師已審查 27 條不適與科別的"
-            "對應規則，評估其作為就醫導航選項的合理性。院所資料來自目錄，科別配對由推薦 API 提供。",
-        ))
-        st.caption(tr(
-            "When available, distance is an approximate straight-line measurement. Confirm current "
-            "services and booking availability directly with the facility.",
-            "如有距離資料，顯示的是約略直線距離。請向院所確認目前服務及掛號情況。",
-        ))
-        st.link_button(
-            tr("National Health Insurance Administration", "中央健康保險署"),
-            "https://www.nhi.gov.tw/",
-        )
+    render_live_recommendations(st, tr, is_zh(), st.session_state.dash_selected)
 
 elif st.session_state.dash_navigation == "Language Help":
 
