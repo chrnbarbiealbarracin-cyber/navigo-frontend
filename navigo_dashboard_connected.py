@@ -906,14 +906,16 @@ html.navigo-header-scrolled .stApp .st-key-navigo_header:not([data-testid="stLay
  box-shadow:inset 0 -1px #c9dfdb;
 }
 @media (max-width:600px) {
- .stApp .block-container {padding-top:4px!important;}
- .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header) {margin-top:-50px;}
+ .stApp .block-container {padding-top:15px!important;}
+ .stApp [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(
+     [data-testid="stMarkdownContainer"]:has(> style):not(:has(> :not(style)))
+ ) {display:none!important;}
  .stApp .st-key-navigo_phone_dock {box-sizing:border-box;}
  .stApp .st-key-navigo_phone_dock [data-testid="stButton"] {width:100%;}
 
  .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
  .stApp .st-key-navigo_header {position:relative!important;top:auto;}
- .stApp .st-key-navigo_header {padding-block:4px!important;margin-bottom:-8px;}
+ .stApp .st-key-navigo_header {padding-block-start:0!important;}
  .stApp .st-key-navigo_header .navigo-wordmark {max-width:108px;}
  .stApp .st-key-navigo_header .brand-subtitle {font-size:10px;line-height:1.15;}
  .stApp .st-key-navigo_header :is(button[data-testid="stPopoverButton"],a.navigo-header-emergency) {
@@ -925,7 +927,10 @@ html.navigo-header-scrolled .stApp .st-key-navigo_header:not([data-testid="stLay
 /* Reserve room below the navigation so the sticky surface covers the entire header. */
 .stApp .st-key-navigo_header {padding-block-end:20px!important;}
 @media (max-width:600px) {
- .stApp .st-key-navigo_header {padding-block-end:0!important;margin-bottom:-16px;}
+ .stApp .st-key-navigo_header {padding-block-end:20px!important;}
+ .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header) {
+   margin-bottom:calc(-1 * var(--st-spacing, 1rem));
+ }
 }
 @media (min-width:1201px) {
     .stApp .st-key-navigo_header [class*="st-key-header_nav_"] [data-testid="stButton"] button[kind] {
@@ -948,6 +953,10 @@ html.navigo-header-scrolled .stApp .st-key-navigo_header:not([data-testid="stLay
         color: #0F766E !important;
     }
 }
+[class*="st-key-btn_all_together_"] button::before {
+ content:"";display:inline-block;flex:0 0 1.1rem;height:1.1rem;
+ background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23DAF1F0' stroke='%23178B95' stroke-width='2' stroke-linecap='round' d='M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2'/%3E%3C/svg%3E");
+}
 """
 st.markdown("<style>" + NAVIGO_UNIFORM_HEADER + "</style>", unsafe_allow_html=True)
 
@@ -958,7 +967,7 @@ if st.session_state.dash_navigation != "Home":
         .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
         .stApp .st-key-navigo_header {display:none!important;}
         .stApp .st-key-navigo_phone_dock {display:flex!important;}
-        .stApp .block-container {padding-bottom:calc(140px + env(safe-area-inset-bottom, 0px))!important;}
+        .stApp .block-container {padding-top:28px!important;padding-bottom:calc(140px + env(safe-area-inset-bottom, 0px))!important;}
     }
     </style>
     """, unsafe_allow_html=True)
@@ -1152,6 +1161,21 @@ st.markdown("""
 .badge-urgent {background: #FEE2E2; color: #991B1B;}
 </style>
 """, unsafe_allow_html=True)
+def render_language_phrases(phrases):
+    """Display a pinyin disclosure next to each Chinese phrase."""
+    rows = []
+    label = escape(tr("Pinyin", "拼音"))
+    for english, chinese, pinyin in phrases:
+        rows.append(
+            f'<div style="margin-bottom:1rem"><div lang="en">{escape(english)}</div>'
+            f'<details><summary style="cursor:pointer"><span lang="zh-Hant">{escape(chinese)}</span>'
+            f' <small style="color:#0F766E">· {label}</small></summary>'
+            f'<div lang="zh-Latn-pinyin" style="color:#0F766E">{escape(pinyin)}</div>'
+            '</details></div>'
+        )
+    st.markdown("".join(rows), unsafe_allow_html=True)
+
+
 if st.session_state.dash_navigation == "Home":
 
     st.markdown(
@@ -1456,7 +1480,7 @@ if st.session_state.dash_navigation == "Home":
                     g_btn_c1, g_btn_c2 = st.columns([1.6, 1.0])
                     with g_btn_c1:
                         if st.button(
-                            "⚡ " + tr("All started together", "標記全部同時開始"),
+                            tr("All started together", "標記全部同時開始"),
                             key=f"btn_all_together_{suffix}",
                             use_container_width=True,
                         ):
@@ -1758,17 +1782,12 @@ elif st.session_state.dash_navigation == "Language Help":
                 + tr("Registration & Reception", "掛號處與櫃檯協助"),
                 unsafe_allow_html=True,
             )
-            st.code(
-                "Could you please help me with registration?\n"
-                "請問可以協助我掛號嗎？\n\n"
-                "Can someone assist me in English?\n"
-                "請問有人可以用英文協助我嗎？\n\n"
-                "Where should I go to register for my appointment?\n"
-                "請問我應該在哪個櫃檯辦理掛號？\n\n"
-                "I am an international student.\n"
-                "我是外籍留學生。",
-                language=None,
-            )
+            render_language_phrases((
+                ('Could you please help me with registration?', '請問可以協助我掛號嗎？', 'Qǐngwèn kěyǐ xiézhù wǒ guàhào ma?'),
+                ('Can someone assist me in English?', '請問有人可以用英文協助我嗎？', 'Qǐngwèn yǒurén kěyǐ yòng Yīngwén xiézhù wǒ ma?'),
+                ('Where should I go to register for my appointment?', '請問我應該在哪個櫃檯辦理掛號？', 'Qǐngwèn wǒ yīnggāi zài nǎge guìtái bànlǐ guàhào?'),
+                ('I am an international student.', '我是外籍留學生。', 'Wǒ shì wàijí liúxuéshēng.'),
+            ))
 
         with st.container(border=True):
             st.markdown(
@@ -1776,15 +1795,11 @@ elif st.session_state.dash_navigation == "Language Help":
                 + tr("Insurance & Payment", "健保身分與費用結帳"),
                 unsafe_allow_html=True,
             )
-            st.code(
-                "I have Taiwan National Health Insurance (NHI).\n"
-                "我有臺灣健保卡。\n\n"
-                "I do not have NHI yet. How much is self-pay?\n"
-                "我目前沒有健保，請問自費就診費用大約多少？\n\n"
-                "Can I pay with a credit card?\n"
-                "請問可以刷信用卡嗎？",
-                language=None,
-            )
+            render_language_phrases((
+                ('I have Taiwan National Health Insurance (NHI).', '我有臺灣健保卡。', 'Wǒ yǒu Táiwān jiànbǎokǎ.'),
+                ('I do not have NHI yet. How much is self-pay?', '我目前沒有健保，請問自費就診費用大約多少？', 'Wǒ mùqián méiyǒu jiànbǎo, qǐngwèn zìfèi jiùzhěn fèiyòng dàyuē duōshǎo?'),
+                ('Can I pay with a credit card?', '請問可以刷信用卡嗎？', 'Qǐngwèn kěyǐ shuā xìnyòngkǎ ma?'),
+            ))
 
     with p_col2:
         with st.container(border=True):
@@ -1793,15 +1808,11 @@ elif st.session_state.dash_navigation == "Language Help":
                 + tr("Pharmacy & Medication", "藥局領藥與用藥指示"),
                 unsafe_allow_html=True,
             )
-            st.code(
-                "Where is the pharmacy counter to pick up my medicine?\n"
-                "請問領藥藥局櫃檯在哪裡？\n\n"
-                "How many times a day should I take this medicine?\n"
-                "請問這項藥品一天需要服用幾次？\n\n"
-                "Should I take this before or after meals?\n"
-                "請問這是飯前吃還是飯後吃？",
-                language=None,
-            )
+            render_language_phrases((
+                ('Where is the pharmacy counter to pick up my medicine?', '請問領藥藥局櫃檯在哪裡？', 'Qǐngwèn lǐngyào yàojú guìtái zài nǎlǐ?'),
+                ('How many times a day should I take this medicine?', '請問這項藥品一天需要服用幾次？', 'Qǐngwèn zhè xiàng yàopǐn yì tiān xūyào fúyòng jǐ cì?'),
+                ('Should I take this before or after meals?', '請問這是飯前吃還是飯後吃？', 'Qǐngwèn zhè shì fànqián chī háishì fànhòu chī?'),
+            ))
 
 
 # ----------------------------------------------------------
@@ -1890,7 +1901,7 @@ st.markdown(
     """
     <div class="trust-footer">
         <div class="trust-item">
-            <span style="font-size:1.6rem;">🛡️</span>
+            <span style="font-size:1.6rem;"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#DAF1F0" stroke="#178B95" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4-2 8-6 8-11V5l-8-3-8 3v6c0 5 4 9 8 11z M8 12l3 3 5-6"/></svg></span>
             <div>
                 <div class="trust-item-title">"""
     + tr("Curated Directory", "人工查核目錄")
@@ -1901,7 +1912,7 @@ st.markdown(
             </div>
         </div>
         <div class="trust-item">
-            <span style="font-size:1.6rem;">🌐</span>
+            <span style="font-size:1.6rem;"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#DAF1F0" stroke="#178B95" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M2 12h20 M12 2c-5 5-5 15 0 20 5-5 5-15 0-20z"/></svg></span>
             <div>
                 <div class="trust-item-title">"""
     + tr("Bilingual Support", "完整雙語導航")
@@ -1912,7 +1923,7 @@ st.markdown(
             </div>
         </div>
         <div class="trust-item">
-            <span style="font-size:1.6rem;">🔒</span>
+            <span style="font-size:1.6rem;"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#DAF1F0" stroke="#178B95" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3"/></svg></span>
             <div>
                 <div class="trust-item-title">"""
     + tr("Privacy Protected", "注重個資隱私")
@@ -1924,7 +1935,7 @@ st.markdown(
         </div>
         <div class="footer-emergency-row">
             <div class="emergency-pill">
-                <span>🚨</span>
+                <span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#DAF1F0" stroke="#178B95" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16 M6 17h12v-5a6 6 0 0 0-12 0z M12 2v2 M3 6l2 2 M21 6l-2 2"/></svg></span>
                 <span>"""
     + tr("Medical Emergency in Taiwan? Call 119", "臺灣緊急醫療救護：請立即撥打 119")
     + """</span>
