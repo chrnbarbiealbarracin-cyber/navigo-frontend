@@ -925,7 +925,7 @@ html.navigo-header-scrolled .stApp .st-key-navigo_header:not([data-testid="stLay
 /* Reserve room below the navigation so the sticky surface covers the entire header. */
 .stApp .st-key-navigo_header {padding-block-end:20px!important;}
 @media (max-width:600px) {
- .stApp .st-key-navigo_header {padding-block-end:14px!important;margin-bottom:0;}
+ .stApp .st-key-navigo_header {padding-block-end:0!important;margin-bottom:-16px;}
 }
 @media (min-width:1201px) {
     .stApp .st-key-navigo_header [class*="st-key-header_nav_"] [data-testid="stButton"] button[kind] {
@@ -950,6 +950,18 @@ html.navigo-header-scrolled .stApp .st-key-navigo_header:not([data-testid="stLay
 }
 """
 st.markdown("<style>" + NAVIGO_UNIFORM_HEADER + "</style>", unsafe_allow_html=True)
+
+if st.session_state.dash_navigation != "Home":
+    st.markdown("""
+    <style>
+    @media (max-width:600px) {
+        .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
+        .stApp .st-key-navigo_header {display:none!important;}
+        .stApp .st-key-navigo_phone_dock {display:flex!important;}
+        .stApp .block-container {padding-bottom:calc(140px + env(safe-area-inset-bottom, 0px))!important;}
+    }
+    </style>
+    """, unsafe_allow_html=True)
 
 with st.container(key="navigo_header"):
     # One shared row prevents independent nested rows from drifting vertically.
@@ -1336,9 +1348,11 @@ if st.session_state.dash_navigation == "Home":
                         }
                     entry = st.session_state.dash_timeline[code]
 
-                    with st.expander(
-                        f"{SYMPTOMS[code][2]} {translated(SYMPTOMS, code)}"
-                    ):
+                    timeline_title = translated(SYMPTOMS, code)
+                    artwork = SYMPTOM_ART.get(code)
+                    if artwork:
+                        timeline_title = f"![](data:image/png;base64,{artwork}) {timeline_title}"
+                    with st.expander(timeline_title):
                         tcol1, tcol2 = st.columns(2)
                         with tcol1:
                             new_onset = st.selectbox(
@@ -1721,11 +1735,12 @@ elif st.session_state.dash_navigation == "Find Healthcare":
 elif st.session_state.dash_navigation == "Language Help":
 
     st.markdown(
-        "## 🗣️ "
+        "## <svg aria-hidden='true' width='1em' height='1em' viewBox='0 0 24 24' style='vertical-align:-.1em' fill='#DAF1F0' stroke='#178B95' stroke-width='2' stroke-linejoin='round'><path d='M3 4h18v12H10l-5 4v-4H3z'/></svg> "
         + tr(
             "Bilingual Healthcare Language Assistance",
             "就醫雙語語言溝通協助",
-        )
+        ),
+        unsafe_allow_html=True,
     )
     st.write(
         tr(
@@ -1739,8 +1754,9 @@ elif st.session_state.dash_navigation == "Language Help":
     with p_col1:
         with st.container(border=True):
             st.markdown(
-                "#### 🏥 "
-                + tr("Registration & Reception", "掛號處與櫃檯協助")
+                "#### <svg aria-hidden='true' width='1em' height='1em' viewBox='0 0 24 24' style='vertical-align:-.1em' fill='#DAF1F0' stroke='#178B95' stroke-width='2' stroke-linejoin='round'><path d='M4 20V5h16v15z M9 12h6m-3-3v6'/></svg> "
+                + tr("Registration & Reception", "掛號處與櫃檯協助"),
+                unsafe_allow_html=True,
             )
             st.code(
                 "Could you please help me with registration?\n"
@@ -1756,8 +1772,9 @@ elif st.session_state.dash_navigation == "Language Help":
 
         with st.container(border=True):
             st.markdown(
-                "#### 💳 "
-                + tr("Insurance & Payment", "健保身分與費用結帳")
+                "#### <svg aria-hidden='true' width='1em' height='1em' viewBox='0 0 24 24' style='vertical-align:-.1em' fill='#DAF1F0' stroke='#178B95' stroke-width='2' stroke-linejoin='round'><path d='M3 6h18v12H3z M3 10h18m-14 4h4'/></svg> "
+                + tr("Insurance & Payment", "健保身分與費用結帳"),
+                unsafe_allow_html=True,
             )
             st.code(
                 "I have Taiwan National Health Insurance (NHI).\n"
@@ -1772,8 +1789,9 @@ elif st.session_state.dash_navigation == "Language Help":
     with p_col2:
         with st.container(border=True):
             st.markdown(
-                "#### 💊 "
-                + tr("Pharmacy & Medication", "藥局領藥與用藥指示")
+                "#### <svg aria-hidden='true' width='1em' height='1em' viewBox='0 0 24 24' style='vertical-align:-.1em' fill='#DAF1F0' stroke='#178B95' stroke-width='2' stroke-linejoin='round'><path d='M7 19a5 5 0 0 1-2-8l6-6a5 5 0 0 1 7 7l-6 6a5 5 0 0 1-5 1z M8 8l8 8'/></svg> "
+                + tr("Pharmacy & Medication", "藥局領藥與用藥指示"),
+                unsafe_allow_html=True,
             )
             st.code(
                 "Where is the pharmacy counter to pick up my medicine?\n"
@@ -1793,11 +1811,12 @@ elif st.session_state.dash_navigation == "Language Help":
 elif st.session_state.dash_navigation == "Visit Guide":
 
     st.markdown(
-        "## 📋 "
+        "## <svg aria-hidden='true' width='1em' height='1em' viewBox='0 0 24 24' style='vertical-align:-.1em' fill='#DAF1F0' stroke='#178B95' stroke-width='2' stroke-linejoin='round'><path d='M5 5h14v16H5z M9 3h6v5H9z M8 12h8m-8 4h8'/></svg> "
         + tr(
             "International Student Taiwan Healthcare Visit Guide",
             "國際學生臺灣就醫完整指南",
-        )
+        ),
+        unsafe_allow_html=True,
     )
 
     g_col1, g_col2 = st.columns(2, gap="medium")
@@ -1805,11 +1824,12 @@ elif st.session_state.dash_navigation == "Visit Guide":
     with g_col1:
         with st.container(border=True):
             st.markdown(
-                "### 🎒 "
+                "### <svg aria-hidden='true' width='1em' height='1em' viewBox='0 0 24 24' style='vertical-align:-.1em' fill='#DAF1F0' stroke='#178B95' stroke-width='2' stroke-linejoin='round'><path d='M4 5h16v14H4z M8 12l3 3 5-6'/></svg> "
                 + tr(
                     "Checklist: What to Bring",
                     "就醫必備清單",
-                )
+                ),
+                unsafe_allow_html=True,
             )
             st.markdown(
                 tr(
@@ -1833,11 +1853,12 @@ elif st.session_state.dash_navigation == "Visit Guide":
     with g_col2:
         with st.container(border=True):
             st.markdown(
-                "### 🏥 "
+                "### <svg aria-hidden='true' width='1em' height='1em' viewBox='0 0 24 24' style='vertical-align:-.1em' fill='#DAF1F0' stroke='#178B95' stroke-width='2' stroke-linejoin='round'><path d='M4 20V5h16v15z M9 12h6m-3-3v6'/></svg> "
                 + tr(
                     "Step-by-Step Hospital Visit Process",
                     "標準就醫看診流程",
-                )
+                ),
+                unsafe_allow_html=True,
             )
             st.markdown(
                 tr(
