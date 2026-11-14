@@ -1073,6 +1073,43 @@ st.markdown("""
     background: #E6F5F2 !important;
     color: #115E59 !important;
 }
+@media (min-width:1201px) {
+    .stApp .block-container {padding-top:0!important;}
+    .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header) {margin-top:-26px;}
+}
+.stApp .st-key-navigo_header :is([data-testid="stPopover"] button, a.navigo-header-emergency),
+.stApp .st-key-navigo_header :is([data-testid="stPopover"] button, a.navigo-header-emergency):hover {
+    background:transparent!important;
+    box-shadow:none!important;
+    transform:none!important;
+}
+.stApp .st-key-home_enter_healthcare [data-testid="stButton"] button {
+    background:#F8FAFC!important;
+    color:#334155!important;
+    border:1px solid #CBD5E1!important;
+    box-shadow:none!important;
+}
+.stApp .st-key-home_enter_healthcare [data-testid="stButton"] button:disabled {
+    color:#64748B!important;
+}
+.stApp .st-key-home_enter_healthcare [data-testid="stButton"] button:not(:disabled):hover {
+    background:#E6F5F2!important;
+    color:#0F766E!important;
+    border-color:#0F766E!important;
+}
+.stApp .st-key-home_enter_healthcare [data-testid="stButton"] button:not(:disabled):active {
+    background:#0F766E!important;
+    color:#FFFFFF!important;
+}
+.stApp .st-key-communication_panel h3::before {
+    content:"";
+    display:inline-block;
+    width:1em;
+    height:1em;
+    vertical-align:-.13em;
+    margin-inline-end:.4em;
+    background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23178B95' stroke='%23102C49' stroke-width='1.5' d='M3 4h18v12H10l-5 4v-4H3z'/%3E%3Cpath stroke='white' stroke-width='1.5' stroke-linecap='round' d='M7 8h10M7 12h7'/%3E%3C/svg%3E");
+}
 .medical-card {padding: 1rem 1.25rem; margin-bottom: .75rem;}
 .medical-card h3 {font-size: 1rem; padding: 0;}
 .medical-card p {margin: .35rem 0;}
@@ -1431,7 +1468,7 @@ if st.session_state.dash_navigation == "Home":
         with action_healthcare:
             st.button(
                 tr("Find Healthcare", "尋找醫療院所"),
-                key="home_enter_healthcare", type="primary", use_container_width=True,
+                key="home_enter_healthcare", type="secondary", use_container_width=True,
                 disabled=not st.session_state.dash_selected,
                 on_click=open_healthcare_results,
             )
@@ -1445,7 +1482,7 @@ if st.session_state.dash_navigation == "Home":
             card_h_col1, card_h_col2 = st.columns([3, 1], vertical_alignment="center")
             with card_h_col1:
                 st.markdown(
-                    "### 🗣️ "
+                    "### "
                     + tr(
                         "Your Bilingual Communication Card",
                         "您的雙語就醫溝通小卡",
