@@ -70,7 +70,7 @@ GPS_BUTTON = st.components.v2.component(
     'navigo_browser_gps',
     html="""<div class="navigo-geolocation">
       <div class="navigo-geolocation-actions">
-        <button type="button" data-action="locate"></button>
+        <button type="button" data-action="locate"><svg class="navigo-nearby-pin" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="#DAF1F0" stroke="#178B95" stroke-width="2"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span></span></button>
         <button type="button" data-action="clear"></button>
       </div>
       <div class="navigo-geolocation-status" role="status" aria-live="polite"></div>
@@ -80,7 +80,7 @@ GPS_BUTTON = st.components.v2.component(
       .navigo-geolocation-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
       .navigo-geolocation button { border-radius: .5rem; padding:.55rem .85rem;
         font:inherit; font-weight:650; cursor:pointer; border:1px solid #0b838d; }
-      .navigo-geolocation button[data-action="locate"] { background:#0b838d; color:white; }
+      .navigo-geolocation button[data-action="locate"] { display:inline-flex;align-items:center;gap:.4rem;background:#e6f5f2;color:#115e59; }
       .navigo-geolocation button[data-action="clear"] { background:white; color:#185471; border-color:#cee0e8; }
       .navigo-geolocation button:disabled { opacity:.6; cursor:wait; }
       .navigo-geolocation button:focus-visible { outline:3px solid #f4ac36; outline-offset:3px; }
@@ -93,7 +93,7 @@ GPS_BUTTON = st.components.v2.component(
         const locate = parentElement.querySelector('[data-action="locate"]');
         const clear = parentElement.querySelector('[data-action="clear"]');
         const status = parentElement.querySelector('.navigo-geolocation-status');
-        locate.textContent = data.locateLabel;
+        locate.querySelector('span').textContent = data.locateLabel;
         clear.textContent = data.clearLabel;
         locate.onclick = () => {
           // This callback runs only after explicit student interaction.
@@ -140,7 +140,7 @@ def browser_gps(zh: bool = False):
     result = GPS_BUTTON(
         key='navigo_browser_gps_control',
         data={
-            'locateLabel': '📍 使用目前位置' if zh else '📍 Use my current location',
+            'locateLabel': '使用目前位置' if zh else 'Use my current location',
             'clearLabel': '清除位置' if zh else 'Clear location',
             'loadingLabel': '正在確認位置…' if zh else 'Requesting browser location…',
         },

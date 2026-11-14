@@ -9,7 +9,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 from navigo_location import KAOHSIUNG_AREAS, KAOHSIUNG_DISTRICTS, browser_gps, gps_origin, valid_origin
 import streamlit as streamlit_module
-from navigo_evidence import match_evidence, readable_distance, entrance_verified
+from navigo_evidence import match_evidence, readable_distance, entrance_verified, listed_specialties
 
 BASE_URL = os.environ.get('NAVIGO_API_BASE_URL', 'https://navigo-backend-hd2l.onrender.com').rstrip('/')
 # Exact equivalent labels only; broad/combined dashboard concerns require confirmation.
@@ -52,12 +52,17 @@ def validate_symptom_catalog(response):
     return items
 
 
-def validate_recommendation_response(response, facility_type, requested_page, page_size):
+def validate_recommendation_response(response, facility_type, requested_page, page_size, expected_district=None):
     """Check the rendering contract before saving a response in session state."""
     if not isinstance(response, dict):
         raise APIContractError('Expected recommendation object')
     if response.get('facility_type') != facility_type:
         raise APIContractError('Facility type echo does not match request')
+    if expected_district is not None:
+        # Older backends silently ignore unknown POST fields. Fail closed rather
+        # than display Zuoying/Qiaotou as if it were strictly Nanzi-only.
+        if response.get('district_filter_enabled') is not True or response.get('selected_district_zh') != expected_district:
+            raise APIContractError('Backend did not enforce the requested district filter')
     for key in ('total', 'page', 'total_pages'):
         if type(response.get(key)) is not int or response[key] < (1 if key == 'page' else 0):
             raise APIContractError('Invalid pagination metadata')
@@ -83,6 +88,10 @@ def validate_recommendation_response(response, facility_type, requested_page, pa
         ids.add(fid)
         if facility_type != 'all' and item.get('facility_type') != facility_type:
             raise APIContractError('Result is outside requested facility type')
+        if expected_district is not None and item.get('district_zh') != expected_district:
+            raise APIContractError('Result is outside the requested district')
+        if not isinstance(item.get('all_listed_specialties'), list):
+            raise APIContractError('Missing registered department list')
     for department in departments:
         if not isinstance(department, dict):
             raise APIContractError('Invalid department record')
@@ -182,6 +191,57 @@ def card_details(facility):
             details['registration_url'] = portals[details['name_zh']]
     return details
 
+def build_recommendation_payload(symptom_ids, zh, facility_type, page, location_parameters):
+    """One contract for GPS, nearby landmarks and strict district searches."""
+    params = dict(location_parameters or {})
+    if 'district' in params and params['district'] not in KAOHSIUNG_DISTRICTS:
+        raise ValueError('District selection is not a known Kaohsiung district')
+    return {
+        'symptom_ids': list(symptom_ids),
+        'lang': 'zh' if zh else 'en',
+        'facility_type': facility_type,
+        'page': page,
+        'page_size': 10,
+        **params,
+    }
+
+
+def area_request_parameters(area_type, selected, reference_point):
+    """District membership filter and optional distance origin are distinct.
+
+    A district selection applies a strict filter even when its reference point
+    is missing. Landmarks add only distance origin, not district membership.
+    """
+    params = dict(reference_point or {})
+    if area_type == 'district' and selected is not None:
+        if selected not in KAOHSIUNG_DISTRICTS:
+            raise ValueError('Unknown district')
+        params['district'] = selected
+    return params
+
+
+def verified_provider_care(facility, zh=False):
+    # Provider-advertised care is separate from NHIA registration and matching rules.
+    # Don't show provider focus without the exact provider's HTTPS evidence URL.
+    focus = facility.get('provider_clinical_focus')
+    source_url = safe_link(facility.get('provider_services_source_url'))
+    if (not isinstance(focus, dict) or not source_url or
+            focus.get('evidence_type') != 'PROVIDER_WEBSITE_ADVERTISED_NOT_NHIA_REGISTERED'):
+        return None
+    focus_name = focus.get('name_zh' if zh else 'name_en')
+    if not isinstance(focus_name, str) or not focus_name.strip():
+        return None
+    services = []
+    for entry in facility.get('provider_advertised_services') or []:
+        if isinstance(entry, dict):
+            label = entry.get('name_zh' if zh else 'name_en')
+            if isinstance(label, str) and label.strip() and label.strip() not in services:
+                services.append(label.strip())
+    return {'name': focus_name.strip(), 'services': services[:8],
+            'source_url': source_url,
+            'review_date': str(facility.get('provider_services_review_date') or '')}
+
+
 def facility_display_names(facility, zh):
     """Use bilingual fields so cached results remain correct after language changes."""
     official = facility.get('official_registered_name_zh') or facility.get('name_zh') or ''
@@ -197,9 +257,18 @@ def render_result_cards(st, tr, zh, result):
         padding:clamp(1rem,2vw,1.4rem);box-shadow:0 8px 22px rgba(18,49,79,.06);
     }
     .st-key-live_result_cards .facility-tag {background:#eef7f7;color:#175660;}
+    .st-key-live_result_cards .facility-tag-match {background:#d9f4ef;color:#10594f;font-weight:700;}
+    .st-key-live_result_cards .facility-tag-extra {background:#f3f6f8;color:#425768;}
     .st-key-live_result_cards .facility-meta {overflow-wrap:anywhere;}
     .st-key-live_result_cards .facility-name-main {font-size:1.05rem;font-weight:750;line-height:1.45;}
     .st-key-live_result_cards .facility-name-sub {line-height:1.65;}
+    .st-key-live_result_cards .facility-care-focus {margin:.7rem 0 .85rem;padding:.75rem .85rem;
+        border:1px solid #d9ecec;border-radius:12px;background:#f8fcfc;overflow-wrap:anywhere;}
+    .st-key-live_result_cards .facility-care-label {font-size:.68rem;font-weight:750;
+        letter-spacing:.07em;color:#496e72;margin-bottom:.35rem;}
+    .st-key-live_result_cards .facility-care-title {font-weight:750;color:#12314f;}
+    .st-key-live_result_cards .facility-care-services {font-size:.85rem;color:#40576b;
+        margin-top:.25rem;line-height:1.55;}
     .st-key-live_result_cards a[data-testid="stLinkButton"] {width:100%;}
     </style>''', unsafe_allow_html=True)
     cards, area_map = st.columns([1.15, 1.25], gap='medium')
@@ -214,34 +283,89 @@ def render_result_cards(st, tr, zh, result):
                 fac = card_details(raw)
                 fid = str(fac['facility_id'])
                 number = (result['page'] - 1) * result.get('page_size', 10) + index + 1
-                district = fac.get('district_zh' if zh else 'district_en')
-                if not district:
+                district_zh = fac.get('district_zh')
+                if not district_zh:
                     match = re.search(r'高雄市([^\s縣市]{1,4}區)', fac['address_zh'])
-                    district = match.group(1) if match else None
-                department_codes = set(fac.get('matched_department_codes', []))
-                tags = [d.get('name_zh' if zh else 'name_en', '') for d in result.get('matched_departments', [])
-                        if d.get('department_code') in department_codes]
-                if district:
-                    tags.insert(0, district)
+                    district_zh = match.group(1) if match else None
+                if zh:
+                    district = district_zh
+                else:
+                    district = fac.get('district_en') or (
+                        KAOHSIUNG_DISTRICTS[district_zh][0]
+                        if district_zh in KAOHSIUNG_DISTRICTS else district_zh
+                    )
+                # API all_listed_specialties includes all registered departments;
+                # matched_department_codes contains only symptom-matched ones.
+                specialties = listed_specialties(fac, zh)
                 facility_kind = fac.get('facility_type', 'other')
                 kind_label = {
-                    'hospital': tr('🏥 Hospital', '🏥 醫院'),
-                    'clinic': tr('🩺 Clinic', '🩺 診所'),
+                    'hospital': tr('Hospital', '醫院'),
+                    'clinic': tr('Clinic', '診所'),
                     'other': tr('Other facility', '其他醫療機構'),
                 }.get(facility_kind, tr('Other facility', '其他醫療機構'))
-                tag_html = '<span class="facility-tag">' + escape(kind_label) + '</span>'
-                tag_html += ''.join('<span class="facility-tag">' + escape(t) + '</span>' for t in tags if t)
+                tag_html = '<span class="facility-tag badge-standard">' + escape(kind_label) + '</span>'
+                if district:
+                    tag_html += '<span class="facility-tag">' + escape(district) + '</span>'
+                # Show matching departments and preview extra registered departments.
+                # The full source-listed set is shown in the expander below.
+                shown = specialties['matched'][:2]
+                tag_html += ''.join(
+                    '<span class="facility-tag facility-tag-match">' + escape(name) + '</span>'
+                    for name in shown
+                )
+                remaining = specialties['other'][:2]
+                tag_html += ''.join(
+                    '<span class="facility-tag facility-tag-extra">' + escape(name) + '</span>'
+                    for name in remaining
+                )
+                hidden_count = specialties['count'] - len(shown) - len(remaining)
+                if hidden_count > 0:
+                    tag_html += '<span class="facility-tag facility-tag-extra">' + escape(
+                        tr(f'+{hidden_count} departments', f'另有 {hidden_count} 科')
+                    ) + '</span>' 
                 registration = safe_link(fac.get('registration_url'))
                 if registration:
                     tag_html += '<span class="facility-tag tag-online">✓ ' + tr('Online booking', '支援網路掛號') + '</span>'
                 primary_name, secondary_name = facility_display_names(fac, zh)
+                building = (
+                    'M4 21V5h16v16H4z M9 9h6m-3-3v6 M9 21v-6h6v6'
+                    if facility_kind == 'hospital'
+                    else 'M3 11l9-7 9 7 M5 10v11h14V10 M9 15h6m-3-3v6'
+                )
+                facility_symbol = (
+                    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" '
+                    'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+                    f'stroke-linejoin="round"><path d="{building}"/></svg>'
+                )
                 with st.container(border=True, key='facility_card_' + fid):
                     st.markdown(f'''<div class="facility-header-row">
-                    <div class="facility-badge-num badge-green">{number}</div>
+                    <div class="facility-badge-num" style="background:#DAF1F0;color:#178B95" aria-hidden="true">{facility_symbol}</div>
                     <div><div class="facility-name-main">{escape(primary_name)}</div>
-                    <div class="facility-name-sub">{escape(secondary_name)}</div>{tag_html}</div></div>
-                    <div class="facility-meta">📍 {escape(fac['address_zh'])}</div>
-                    <div class="facility-meta">☎️ {escape(fac.get('phone') or tr('Phone not provided', '未提供電話'))}</div>''', unsafe_allow_html=True)
+                    <div class="facility-name-sub">{escape(secondary_name)}</div>{tag_html}</div></div>''', unsafe_allow_html=True)
+                    care = verified_provider_care(fac, zh)
+                    if care:
+                        care_services = ' · '.join(care['services'])
+                        services_html = ('<div class="facility-care-services">' + escape(care_services) + '</div>'
+                                         if care_services else '')
+                        st.markdown(f'''<div class="facility-care-focus">
+                            <div class="facility-care-label">{escape(tr('MAIN ADVERTISED CARE FOCUS', '院所官網介紹的主要服務方向'))}</div>
+                            <div class="facility-care-title">{escape(care['name'])}</div>
+                            {services_html}
+                        </div>''', unsafe_allow_html=True)
+                        st.caption(tr('Advertised by the provider; not an additional NHIA registration. Confirm current services before visiting.',
+                                      '以上為院所自行介紹的服務，不代表新增健保登錄科別；請於就醫前確認實際服務。'))
+                    elif specialties['listed']:
+                        # Label manual overrides honestly; don't call them official NHIA codes.
+                        label = tr('NHIA / DIRECTORY-LISTED DEPARTMENTS', '健保／目錄登錄科別')
+                        if fac.get('specialty_evidence_level') == 'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY':
+                            label = tr('NAVIGO DIRECTORY CATEGORY (MANUAL OVERRIDE)', 'NAVIGO 目錄分類（人工調整）')
+                        department_names = ' · '.join(specialties['listed'])
+                        st.markdown(f'''<div class="facility-care-focus">
+                            <div class="facility-care-label">{escape(label)}</div>
+                            <div class="facility-care-title">{escape(department_names)}</div>
+                        </div>''', unsafe_allow_html=True)
+                    st.markdown(f'''<div class="facility-meta">📍 {escape(fac['address_zh'])}</div>
+                        <div class="facility-meta">☎️ {escape(fac.get('phone') or tr('Phone not provided', '未提供電話'))}</div>''', unsafe_allow_html=True)
                     maps_alias = (fac.get('google_maps_listing_name_zh') or '').strip()
                     if maps_alias and maps_alias != (fac.get('official_registered_name_zh') or fac.get('name_zh')):
                         st.caption(tr('Google Maps listing name: ', 'Google 地圖顯示名稱：') + maps_alias)
@@ -252,8 +376,42 @@ def render_result_cards(st, tr, zh, result):
                         st.caption(tr(f'Approx. {distance:.2f} km · straight-line distance', f'約 {distance:.2f} 公里 · 直線距離'))
                     elif result.get('distance_ranking_enabled'):
                         st.caption(tr('Distance unavailable', '無可用距離'))
+                    travel_minutes = readable_distance(fac.get('travel_time_minutes'))
+                    if travel_minutes is not None:
+                        st.caption(tr(f'Estimated travel time: {travel_minutes:g} min',
+                                      f'預估交通時間：{travel_minutes:g} 分鐘'))
                     evidence = match_evidence(fac, result, st.session_state.get('live_catalog', []), zh)
-                    with st.expander(tr('Why this facility?', '為何顯示這間院所？')):
+                    if evidence['evidence_available'] and evidence['selected_count'] > 1:
+                        st.caption(tr(
+                            f"Rule-matched symptoms: {evidence['matched_count']} / {evidence['selected_count']} (not confirmation this clinic handles every concern)",
+                            f"規則相符的症狀：{evidence['matched_count']} / {evidence['selected_count']}（不代表本院所能處理所有不適）",
+                        ))
+                    with st.expander(tr('Why this facility? · Listed departments', '為何顯示這間院所？· 登錄科別')):
+                        if care:
+                            st.caption(tr('Source for clinic-advertised care: ', '院所自行公布的服務資訊來源：') + care['source_url'])
+                        if (fac.get('specialty_evidence_level') ==
+                                'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY'):
+                            official_specialties = fac.get('nhia_registered_specialties') or []
+                            official_names = [d.get('name_zh' if zh else 'name_en') for d in official_specialties
+                                              if isinstance(d, dict) and isinstance(d.get('name_zh' if zh else 'name_en'), str)]
+                            if official_names:
+                                st.write(tr('NHIA-registered department(s): ', '健保登錄科別：')
+                                         + '、'.join(official_names))
+                        if specialties['listed']:
+                            department_label = tr('All directory-listed departments: ', '目錄登錄的全部科別：')
+                            if fac.get('specialty_evidence_level') == 'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY':
+                                department_label = tr('All Navigo directory categories (manual override): ', 'NAVIGO 目錄分類（人工調整）：')
+                            st.write(department_label
+                                     + '、'.join(specialties['listed']))
+                        else:
+                            st.caption(tr('Registered department details are unavailable.', '目前未提供登錄科別明細。'))
+                        st.caption(tr('Listed departments may not reflect current consultations or advertised services. Please confirm before visiting.',
+                                      '登錄科別不一定代表目前門診或廣告服務，前往前請先確認。'))
+                        if fac.get('specialty_evidence_level') == 'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY':
+                            st.warning(tr(
+                                'This facility has a Navigo-specific category override that differs from its registered department. Verify its available services before visiting.',
+                                '此院所的 Navigo 分類與官方登錄科別不同，請先確認實際提供的服務。'
+                            ))
                         if evidence['departments']:
                             st.write(tr('Listed matching department(s): ', '目錄中相符的科別：') + '、'.join(evidence['departments']))
                         if evidence['evidence_available'] and evidence['selected_count']:
@@ -282,7 +440,7 @@ def render_result_cards(st, tr, zh, result):
                         st.session_state.live_map_focus = fid
                         focus = fid
                     a, b = st.columns(2)
-                    website = safe_link(fac.get('website_url'))
+                    website = safe_link(fac.get('website_url') or fac.get('provider_website_url'))
                     if website:
                         a.link_button('🌐 ' + tr('Official Website', '官方網站'), website, use_container_width=True)
                     else:
@@ -342,17 +500,20 @@ def render_manual_area_selection(st, tr, zh):
     place = options[selected]
     origin = valid_origin(place[2], place[3])
     if not origin:
-        st.warning(tr('This reference area has no usable coordinates; search without location instead.',
-                      '此地區缺少可用參考座標，請改用不定位搜尋。'))
-        return {}
-    st.info(tr(
-        'Distances are approximate from a reference point in the selected district/area—not from your actual position or a verified entrance.',
-        '距離是從所選行政區／地標內的參考點估算，並非您的實際位置或已查核的院所入口。',
-    ))
+        st.warning(tr('This area has no usable distance reference. Strict district filtering can still work.',
+                      '此地區沒有可用的距離參考點，但仍可依所選行政區嚴格篩選。'))
+    else:
+        st.info(tr(
+            'Distances are approximate from a reference point in the selected district/area—not from your actual position or a verified entrance.',
+            '距離是從所選行政區／地標內的參考點估算，並非您的實際位置或已查核的院所入口。',
+        ))
+    if selected_type == 'district':
+        st.success(tr('Only facilities registered in the selected district will be shown.',
+                      '只顯示登記地址位於所選行政區的醫療院所。'))
     if selected_type == 'district' and place[4] < 4:
         st.caption(tr('Few verified address points exist in this district; estimates may be particularly imprecise.',
                       '此行政區通過檢核的地址座標較少，距離估算可能有較大誤差。'))
-    return origin
+    return area_request_parameters(selected_type, selected, origin)
 
 def render_live_recommendations(st, tr, zh, selected):
     with st.container(border=True):
@@ -392,7 +553,7 @@ def render_live_recommendations(st, tr, zh, selected):
                 'All includes hospitals, clinics, public health centers and other listed facilities.',
                 '全部院所包含醫院、診所、衛生所及其他收錄的醫療機構。'))
         origin = {}
-        with st.expander(tr('📍 Find nearby care (optional)', '📍 搜尋附近醫療院所（選用）'), expanded=True):
+        with st.expander(tr('Find nearby care (optional)', '搜尋附近醫療院所（選用）'), expanded=True, icon=':material/location_on:'):
             st.caption(tr(
                 'You do not need to know your coordinates. Your browser asks permission only when you press Use my current location. '
                 'You can still search normally without sharing a location.',
@@ -453,17 +614,16 @@ def render_live_recommendations(st, tr, zh, selected):
             st.session_state.pop('live_response', None)
             try:
                 with st.spinner(tr('Finding facilities…', '搜尋院所中…')):
-                    result = api_call('/api/recommendations/query', {
-                        'symptom_ids':chosen, 'lang':'zh' if zh else 'en',
-                        'facility_type':facility_type,
-                        'page':page, 'page_size':10, **origin})
-                validate_recommendation_response(result, facility_type, page, 10)
+                    payload = build_recommendation_payload(chosen, zh, facility_type, page, origin)
+                    result = api_call('/api/recommendations/query', payload)
+                validate_recommendation_response(result, facility_type, page, 10,
+                                                 expected_district=origin.get('district'))
                 st.session_state.live_response = result
                 st.session_state.live_signature = signature
             except APIContractError:
                 st.error(tr(
-                    'The API returned results that do not match the requested filter or result format. Please retry or contact the Navigo team.',
-                    'API 回傳結果與篩選條件或資料格式不符，請重試或聯絡 Navigo 團隊。'))
+                    'The backend did not confirm the selected district, facility type, or result format. Do not treat these as district-only results. Contact the Navigo team to update the backend.',
+                    '後端尚未確認行政區、院所類型或資料格式，請勿將結果視為僅限所選行政區。請聯絡 Navigo 團隊更新後端。'))
             except Exception:
                 st.error(tr('The API request failed. Please retry. No local directory results are substituted.',
                             'API 請求失敗，請重試。系統不會以本地目錄代替推薦結果。'))
@@ -478,8 +638,8 @@ def render_live_recommendations(st, tr, zh, selected):
         if result is None:
             return
         if len(result.get('matched_departments', [])) > 1:
-            st.info(tr('Your selections map to more than one department. Results can match different parts of your concerns; open “Why this facility?” to compare.',
-                       '您的選項對應多個科別。各院所可能僅符合部分不適，請展開「為何顯示這間院所？」比較。'))
+            st.info(tr('Multiple symptoms can map to different departments. Navigo does not diagnose or choose one clinically best department. Each facility lists the symptoms it matches; a partial match does not mean it can address all concerns.',
+                       '多項症狀可能對應不同科別。Navigo 不提供診斷，也不判定單一最佳科別。每間院所會顯示相符症狀；部分相符不代表能處理所有不適。'))
         kind_name = {
             'all': tr('facilities', '院所'),
             'hospital': tr('hospitals', '醫院'),

@@ -72,7 +72,7 @@ st.set_page_config(
 # ----------------------------------------------------------
 
 NAVIGO_CSS = '/* NAVIGO: theme and styles for our own HTML and keyed Streamlit containers. */\n:root {color-scheme:light; --navy:#12314f; --teal:#098b91; --muted:#627589;}\n.stApp {background:#f7fafc; color:var(--navy);}\n.block-container {max-width:1280px; padding-top:.84rem; padding-bottom:3rem;}\nh1,h2,h3,h4 {color:var(--navy); letter-spacing:-.035em;}\na {color:#067b85;}\n.brand-mark {width:43px;height:43px;display:grid;place-items:center;border:2px solid #12314f;border-radius:16px 16px 16px 3px;color:#098b91;font-size:1.9rem;}\n.brand-title {font-size:1.75rem;font-weight:800;letter-spacing:-.06em;color:var(--navy);line-height:1.1;}\n.brand-subtitle {font-size:.69rem;color:var(--muted);margin-top:.25rem;}\n.navigo-hero {min-height:340px;display:flex;align-items:center;overflow:hidden;position:relative;background:linear-gradient(115deg,#edf8fb 0%,#eaf8f5 100%);border:1px solid #d8eeee;border-radius:24px;margin:.3rem 0 1.5rem;}\n.hero-copy {padding:2.6rem 2.8rem;flex:1.5;z-index:1;}\n.hero-eyebrow {font-size:.7rem;letter-spacing:.18em;font-weight:750;color:#067f8c;margin-bottom:1rem;}\n.hero-copy h1 {font-size:clamp(2rem,3.6vw,3.3rem);line-height:1.09;font-weight:800;padding:0;margin:0 0 1rem;}\n.hero-copy h1 span {color:#098b91;}\n.hero-copy p {font-size:1.02rem;line-height:1.7;max-width:480px;color:#49637a;}\n.hero-tags {display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.2rem;}\n.hero-tags span {font-size:.73rem;padding:.35rem .7rem;background:#ffffffc9;border:1px solid #d2e9eb;border-radius:99px;color:#24616d;}\n/* Original geometric decoration, not a map or representation of real facilities. */\n.hero-art {width:365px;height:310px;position:relative;flex:1;margin-right:2rem;}\n.art-orbit {position:absolute;width:260px;height:260px;top:22px;left:30px;border:1px solid #aadce0;border-radius:50%;box-shadow:0 0 0 28px #ffffff45,0 0 0 55px #ffffff35;background:#d7f0ef;}\n.art-building {position:absolute;bottom:64px;background:linear-gradient(90deg,#79b5c5,#acd8de);border-radius:9px 9px 0 0;box-shadow:inset -10px 0 0 #ffffff3b;}\n.b1 {left:45px;width:57px;height:90px;}.b2 {left:118px;width:85px;height:145px;background:linear-gradient(90deg,#39778f,#76b2c4);}.b3 {left:218px;width:55px;height:113px;}\n.art-cross {position:absolute;left:143px;top:115px;color:white;font-weight:750;font-size:2.2rem;line-height:1;}\n.art-route {position:absolute;bottom:45px;left:33px;width:245px;height:27px;border-bottom:4px dashed #67afb6;border-right:4px dashed #67afb6;border-radius:0 0 30px 0;transform:rotate(-9deg);}\n.art-pin {position:absolute;right:25px;top:47px;width:65px;height:65px;border-radius:22px 22px 22px 4px;transform:rotate(-10deg);display:grid;place-items:center;background:#078b91;color:#fff;font-size:2.5rem;box-shadow:0 12px 30px #16858d26;}\n.art-label {position:absolute;left:66px;bottom:7px;background:white;border:1px solid #d8ebed;box-shadow:0 8px 25px #235f7610;border-radius:12px;padding:13px 23px;font-weight:750;color:#12314f;}\n.art-label span {margin-left:18px;color:#098b91;font-size:.8rem;}\n.section-title {font-size:1.15rem;font-weight:750;color:#12314f;margin-bottom:.35rem;}\n.section-subtitle {font-size:.83rem;color:#627589;line-height:1.6;margin-bottom:1rem;}\n.st-key-symptom_panel button {min-height:76px;border-radius:12px;}\n.st-key-symptom_panel button p {white-space:pre-line;line-height:1.4;font-size:.86rem;}\n.st-key-symptom_panel button:hover {border-color:#098b91;background:#edf9f8;}\n.st-key-symptom_panel button[kind="primary"] {background:#0a858c;color:white;border-color:#0a858c;}\n.st-key-facility_search {background:#eff8f8;border-color:#d8e9eb;}\n.facility-header-row {display:flex;align-items:flex-start;gap:.7rem;margin-bottom:.6rem;}\n.facility-badge-num {width:30px;height:30px;min-width:30px;display:grid;place-items:center;border-radius:10px;font-size:.85rem;font-weight:750;color:white;}\n.badge-green {background:#0a8c89;}.badge-blue {background:#286c9f;}.badge-cyan {background:#218baf;}\n.facility-name-main {font-size:1.03rem;font-weight:750;color:#12314f;line-height:1.4;overflow-wrap:anywhere;}\n.facility-name-sub {font-size:.8rem;color:#627589;margin-top:.2rem;overflow-wrap:anywhere;}\n.facility-tag {display:inline-block;background:#eef5f8;color:#41677c;font-size:.69rem;font-weight:600;padding:.25rem .5rem;border-radius:7px;margin:.4rem .25rem 0 0;}\n.tag-online {background:#e8f7f1;color:#287761;}\n.facility-meta {font-size:.82rem;color:#486078;margin:.55rem 0;overflow-wrap:anywhere;}\n.directions-btn {display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:40px;padding:.5rem;background:#098b91;color:white!important;text-decoration:none!important;border-radius:9px;font-size:.85rem;font-weight:650;box-sizing:border-box;}\n.directions-btn:hover {background:#076e76;}\n.emergency-pill {font-size:.72rem;color:#8b4b4c;background:#fff5f3;border:1px solid #f1dcd7;border-radius:9px;padding:.45rem .5rem;display:flex;justify-content:center;gap:.3rem;}\n.trust-footer {display:flex;flex-wrap:wrap;gap:1.5rem;justify-content:space-between;padding:1.4rem;border-top:1px solid #d9e8ec;background:#eef6f8;border-radius:15px;}\n.trust-item {display:flex;align-items:center;gap:.6rem;max-width:220px;}.trust-item-title {font-size:.8rem;font-weight:700;color:#12314f;}.trust-item-desc {font-size:.7rem;color:#627589;line-height:1.5;margin-top:.2rem;}\niframe {max-width:100%;} pre {white-space:pre-wrap;overflow-wrap:anywhere;}\n@media(max-width:900px) {.hero-copy {padding:2rem;}.hero-art {transform:scale(.8);transform-origin:center;max-width:260px;margin-right:0;}.brand-subtitle {max-width:180px;}}\n@media(max-width:640px) {.block-container {padding:1rem .8rem 2rem;}.navigo-hero {display:block;min-height:0;border-radius:18px;}.hero-copy {padding:1.7rem 1.4rem;}.hero-art {display:none;}.hero-copy h1 {font-size:2.2rem;}.hero-copy p {font-size:.94rem;}.hero-eyebrow {font-size:.6rem;}.trust-footer {gap:1rem;}.facility-name-main {font-size:1rem;}}\n\n/* V2: explicit contrast overrides Streamlit heading colors. */\n.stApp .navigo-hero .hero-copy h1 .hero-dark {color:#102c49!important;}\n.stApp .navigo-hero .hero-copy h1 .hero-light {color:#178b95!important;}\n.brand-mark {border:0;border-radius:0;width:48px;height:48px;flex-shrink:0;}\n.brand-mark svg {width:48px;height:48px;display:block;}\n.navigo-hero {background:linear-gradient(100deg,#f0f9fc,#edf8fb);min-height:360px;}\n.hero-copy {flex:1.2;padding:2.4rem 2.5rem;}\n.hero-copy h1 {font-size:clamp(1.9rem,3.1vw,3rem);}\n.hero-art {flex:1.1;width:48%;height:360px;margin:0;align-self:stretch;min-width:0;overflow:hidden;}\n.hero-illustration {width:100%;height:100%;object-fit:cover;object-position:center;display:block;mask-image:linear-gradient(to right,transparent 0%,black 14%);}\n.hero-logo-fallback {display:grid;place-items:center;height:100%;}.hero-logo-fallback svg {width:170px;}\n@media(max-width:900px) {.hero-art {transform:none;max-width:none;height:auto;}.hero-copy {padding:2rem 1.7rem;}.hero-copy h1 {font-size:2.1rem;}}\n@media(max-width:640px) {.navigo-hero {display:block;}.hero-art {display:block;width:100%;height:210px;}.hero-illustration {object-position:center 38%;mask-image:linear-gradient(to bottom,transparent 0%,black 16%);}.hero-copy {padding:1.6rem 1.4rem .3rem;}.hero-copy h1 {font-size:2rem;}.brand-mark svg {width:42px;height:42px;}}\n'
-st.markdown("<style>" + NAVIGO_CSS + "</style>", unsafe_allow_html=True)
+st.html("<style>" + NAVIGO_CSS + "</style>")
 
 # Fixed light widget surfaces also apply when a visitor has saved a dark theme.
 NAVIGO_LIGHT_CONTROLS = """
@@ -135,7 +135,7 @@ NAVIGO_LIGHT_CONTROLS = """
 [data-baseweb="popover"] [role="option"]:hover {background:#eaf7f6!important;}
 .stApp button:focus-visible, .stApp a:focus-visible {outline:2px solid #098b91!important;outline-offset:2px;}
 """
-st.markdown("<style>" + NAVIGO_LIGHT_CONTROLS + "</style>", unsafe_allow_html=True)
+st.html("<style>" + NAVIGO_LIGHT_CONTROLS + "</style>")
 
 # Dimensional hero and the reference's cobalt-to-teal footer palette.
 NAVIGO_DEPTH_THEME = """
@@ -200,7 +200,7 @@ NAVIGO_DEPTH_THEME = """
  .trust-footer .trust-item {max-width:none;width:100%;}
 }
 """
-st.markdown("<style>" + NAVIGO_DEPTH_THEME + "</style>", unsafe_allow_html=True)
+st.html("<style>" + NAVIGO_DEPTH_THEME + "</style>")
 
 # Raised workflow panels and a slow, low-contrast ambient background.
 NAVIGO_WORKFLOW_DEPTH = """
@@ -245,7 +245,7 @@ NAVIGO_WORKFLOW_DEPTH = """
  }
 }
 """
-st.markdown("<style>" + NAVIGO_WORKFLOW_DEPTH + "</style>", unsafe_allow_html=True)
+st.html("<style>" + NAVIGO_WORKFLOW_DEPTH + "</style>")
 
 
 # Raised header, hero and workflow actions, with drifting ambient colour.
@@ -319,7 +319,7 @@ NAVIGO_FINISH_DEPTH = """
  .st-key-home_action_bar [data-testid="stButton"] button {transition:none!important;transform:none!important;}
 }
 """
-st.markdown("<style>" + NAVIGO_FINISH_DEPTH + "</style>", unsafe_allow_html=True)
+st.html("<style>" + NAVIGO_FINISH_DEPTH + "</style>")
 
 
 
@@ -485,7 +485,7 @@ for code, (_, _, emoji) in SYMPTOMS.items():
         f'.stApp .st-key-symptom_panel :is(.st-key-sym_card_{code}, .st-key-sym_sec_{code}) button::before'
         + "{opacity:0.80;" + appearance + "}"
     )
-st.markdown("<style>" + "".join(symptom_styles) + "</style>", unsafe_allow_html=True)
+st.html("<style>" + "".join(symptom_styles) + "</style>")
 
 ONSET = {
     "UNSURE": ("Not sure", "不確定"),
@@ -603,14 +603,14 @@ def toggle_symptom(code):
 
 
 
-st.markdown("""<style>
+st.html("""<style>
 .navigo-phone-card {font-size:clamp(20px,3.8vw,28px);line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;
  color:#12314F;background:#fff;border:1px solid #cde5e8;border-radius:16px;padding:1.1rem;margin:.8rem 0;}
 @media(max-width:640px) {
  .st-key-communication_panel {padding:.75rem!important;}
  .st-key-communication_panel button {min-height:48px;}
 }
-</style>""", unsafe_allow_html=True)
+</style>""")
 
 NAVIGO_UNIFORM_HEADER = """
 .stApp .st-key-navigo_header {
@@ -906,7 +906,7 @@ html.navigo-header-scrolled .stApp .st-key-navigo_header:not([data-testid="stLay
  box-shadow:inset 0 -1px #c9dfdb;
 }
 @media (max-width:600px) {
- .stApp .block-container {padding-top:8px!important;}
+ .stApp .block-container {padding-top:2px!important;}
  .stApp [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(
      [data-testid="stMarkdownContainer"]:has(> style):not(:has(> :not(style)))
  ) {display:none!important;}
@@ -958,7 +958,7 @@ html.navigo-header-scrolled .stApp .st-key-navigo_header:not([data-testid="stLay
  background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23DAF1F0' stroke='%23178B95' stroke-width='2' stroke-linecap='round' d='M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2'/%3E%3C/svg%3E");
 }
 """
-st.markdown("<style>" + NAVIGO_UNIFORM_HEADER + "</style>", unsafe_allow_html=True)
+st.html("<style>" + NAVIGO_UNIFORM_HEADER + "</style>")
 
 if st.session_state.dash_navigation != "Home":
     st.markdown("""
@@ -967,7 +967,7 @@ if st.session_state.dash_navigation != "Home":
         .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
         .stApp .st-key-navigo_header {display:none!important;}
         .stApp .st-key-navigo_phone_dock {display:flex!important;}
-        .stApp .block-container {padding-top:12px!important;padding-bottom:calc(140px + env(safe-area-inset-bottom, 0px))!important;}
+        .stApp .block-container {padding-top:2px!important;padding-bottom:calc(140px + env(safe-area-inset-bottom, 0px))!important;}
     }
     </style>
     """, unsafe_allow_html=True)
@@ -1172,15 +1172,18 @@ st.markdown("""
     border-bottom: 3px solid #D6E5E7;
     cursor: pointer;
 }
-.stApp .st-key-live_facility_type [role="radiogroup"] label > div:first-child {
-    position: absolute;
-    opacity: 0;
+.stApp .st-key-live_facility_type [role="radiogroup"] label > :not([data-testid="stWidgetLabel"], [data-testid="stMarkdownContainer"]):not(:has([data-testid="stMarkdownContainer"])) {
+    position:absolute!important;
+    width:1px!important;
+    height:1px!important;
+    overflow:hidden!important;
+    clip-path:inset(50%);
 }
 .stApp .st-key-live_facility_type label:has(input:checked) {
     border-bottom-color: #0F766E;
 }
 .stApp .st-key-live_facility_type label:is(:hover, :has(input:checked)) p {color:#0F766E;}
-.stApp .st-key-live_facility_type label:focus-within {
+.stApp .st-key-live_facility_type label:has(input:focus-visible) {
     outline:2px solid #0F766E;
     outline-offset:2px;
 }
@@ -1188,7 +1191,7 @@ st.markdown("""
     .stApp .block-container > [data-testid="stVerticalBlock"] >
         :is([data-testid="stElementContainer"], [data-testid="stLayoutWrapper"]):has(
             :is([data-testid="stMarkdownContainer"]:has(> style):not(:has(> :not(style))),
-                iframe[height="0"])
+                iframe:is([height="0"], [style*="height: 0px"]))
         ):not(:has([data-testid="stVerticalBlock"])) {display:none!important;}
     .stApp .st-key-navigo_phone_dock {
         background:rgba(241,252,250,.76)!important;
@@ -1207,6 +1210,12 @@ st.markdown("""
         border-color:#0F766E55!important;
         box-shadow:none!important;
     }
+}
+
+.stApp [data-testid="stExpander"] summary [data-testid="stIconMaterial"]:not(:first-child) {color:#178B95;}
+@media(max-width:600px) {
+ .stApp [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {gap:.25rem;}
+ .stApp [data-testid="stMainBlockContainer"] {padding-top:2px!important;}
 }
 </style>
 """, unsafe_allow_html=True)
