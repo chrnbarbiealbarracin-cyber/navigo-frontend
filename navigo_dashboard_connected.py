@@ -917,20 +917,11 @@ html.navigo-header-scrolled .stApp .st-key-navigo_header:not([data-testid="stLay
  }
  .stApp .st-key-navigo_header button[data-testid="stPopoverButton"] p {font-size:12px!important;}
 }
-"""
-st.markdown("<style>" + NAVIGO_UNIFORM_HEADER + "</style>", unsafe_allow_html=True)
-
-navigation_style = st.selectbox(
-    tr("Navigation style (desktop)", "導覽樣式（桌面版）"),
-    ("rounded", "underline"),
-    format_func=lambda style: tr("Rounded buttons", "圓角按鈕")
-    if style == "rounded" else tr("Underline tabs", "底線分頁"),
-    key="navigo_navigation_style",
-)
-
-if navigation_style == "underline":
-    st.markdown(
-        """<style>
+/* Reserve room below the navigation so the sticky surface covers the entire header. */
+.stApp .st-key-navigo_header {padding-block-end:30px!important;}
+@media (max-width:600px) {
+ .stApp .st-key-navigo_header {padding-block-end:24px!important;margin-bottom:0;}
+}
 @media (min-width:1201px) {
     .stApp .st-key-navigo_header [class*="st-key-header_nav_"] [data-testid="stButton"] button[kind] {
         background: transparent !important;
@@ -952,9 +943,8 @@ if navigation_style == "underline":
         color: #0F766E !important;
     }
 }
-</style>""",
-        unsafe_allow_html=True,
-    )
+"""
+st.markdown("<style>" + NAVIGO_UNIFORM_HEADER + "</style>", unsafe_allow_html=True)
 
 with st.container(key="navigo_header"):
     # One shared row prevents independent nested rows from drifting vertically.
