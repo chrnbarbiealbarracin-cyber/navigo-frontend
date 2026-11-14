@@ -17,9 +17,10 @@ import hashlib
 
 import json
 from urllib.parse import urlencode
+from html import escape
 import streamlit as st
 import streamlit.components.v1 as components
-from navigo_live import render_live_recommendations, prepare_symptom_catalog
+from navigo_live import render_live_recommendations, prepare_symptom_catalog, safe_link
 from navigo_evidence import offline_card
 
 try:
@@ -919,6 +920,42 @@ html.navigo-header-scrolled .stApp .st-key-navigo_header:not([data-testid="stLay
 """
 st.markdown("<style>" + NAVIGO_UNIFORM_HEADER + "</style>", unsafe_allow_html=True)
 
+navigation_style = st.selectbox(
+    tr("Navigation style (desktop)", "導覽樣式（桌面版）"),
+    ("rounded", "underline"),
+    format_func=lambda style: tr("Rounded buttons", "圓角按鈕")
+    if style == "rounded" else tr("Underline tabs", "底線分頁"),
+    key="navigo_navigation_style",
+)
+
+if navigation_style == "underline":
+    st.markdown(
+        """<style>
+@media (min-width:1201px) {
+    .stApp .st-key-navigo_header [class*="st-key-header_nav_"] [data-testid="stButton"] button[kind] {
+        background: transparent !important;
+        border: 0 !important;
+        border-bottom: 3px solid #D6E5E7 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        color: #0F172A !important;
+        height: 44px !important;
+        min-height: 44px !important;
+    }
+    .stApp .st-key-navigo_header [class*="st-key-header_nav_"] [data-testid="stButton"] button[kind]:hover {
+        color: #0F766E !important;
+        background: #0F766E09 !important;
+        box-shadow: none !important;
+    }
+    .stApp .st-key-navigo_header [class*="st-key-header_nav_"] [data-testid="stButton"] button[kind="primary"] {
+        border-bottom-color: #0F766E !important;
+        color: #0F766E !important;
+    }
+}
+</style>""",
+        unsafe_allow_html=True,
+    )
+
 with st.container(key="navigo_header"):
     # One shared row prevents independent nested rows from drifting vertically.
     header_columns = st.columns([1.9, .8, 1.25, 1.18, 1.0, 1.05, 1.25], gap="small", vertical_alignment="center")
@@ -1014,6 +1051,73 @@ try {
 def reset_facility_filters():
     st.session_state.dash_district_filter = "ALL"
     st.session_state.dash_facility_search = ""
+
+
+st.markdown("""
+<style>
+.stApp {
+    --navigo-page-surface: #F8FAFC;
+    background: var(--navigo-page-surface) !important;
+    color: #0F172A;
+}
+.stApp .block-container {max-width: 1250px;}
+.stApp :is(.st-key-symptom_panel, .st-key-timeline_panel, .st-key-communication_panel,
+          .st-key-live_result_cards [data-testid="stVerticalBlockBorderWrapper"],
+          .medical-card) {
+    background: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 2px 6px #0F172A0A !important;
+}
+.stApp .stButton button[kind="primary"] {
+    background: #0F766E !important;
+    border-color: #0F766E !important;
+    color: white !important;
+}
+.stApp .stButton button[kind="primary"]:not(:disabled):hover {
+    background: #115E59 !important;
+}
+.stApp :is(.st-key-navigo_header, .st-key-navigo_phone_dock, .st-key-symptom_panel)
+.stButton button[kind="primary"] {
+    background: #E6F5F2 !important;
+    color: #115E59 !important;
+}
+.disclaimer-banner {
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    border-left: 4px solid #D97706;
+    border-radius: 12px;
+    padding: .85rem 1rem;
+    color: #78350F;
+    font-size: .9rem;
+}
+.disclaimer-banner a {font-weight: 700; color: #991B1B !important;}
+.medical-card {padding: 1rem 1.25rem; margin-bottom: .75rem;}
+.medical-card h3 {font-size: 1rem; padding: 0;}
+.medical-card p {margin: .35rem 0;}
+.badge-standard, .badge-urgent {
+    display: inline-block;
+    padding: .25rem .65rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 650;
+}
+.badge-standard {background: #CCFBF1; color: #115E59;}
+.badge-urgent {background: #FEE2E2; color: #991B1B;}
+</style>
+""", unsafe_allow_html=True)
+st.markdown(
+    '<aside class="disclaimer-banner" aria-label="' + tr("Medical notice", "醫療使用說明") + '">'
+    + tr(
+        "Navigo matches your selections to departments and facilities for care navigation. "
+        "A clinician provides diagnosis and treatment. For a medical emergency in Taiwan, "
+        '<a href="tel:119">call 119</a>.',
+        "Navigo 依您的選項協助查找科別與院所。診斷與治療請由醫療專業人員提供。"
+        '在臺灣如遇緊急醫療狀況，請<a href="tel:119">撥打 119</a>。',
+    )
+    + '</aside>',
+    unsafe_allow_html=True,
+)
 
 if st.session_state.dash_navigation == "Home":
 
@@ -1591,7 +1695,60 @@ if st.session_state.dash_navigation == "Home":
 
 elif st.session_state.dash_navigation == "Find Healthcare":
 
-    render_live_recommendations(st, tr, is_zh(), st.session_state.dash_selected)
+    care_tab, directory_tab, evidence_tab = st.tabs([
+        tr("Care Navigator", "就醫導航"),
+        tr("Facility Directory", "院所目錄"),
+        tr("Clinical Evidence & Sources", "審查與資料來源"),
+    ])
+    with care_tab:
+        render_live_recommendations(st, tr, is_zh(), st.session_state.dash_selected)
+    with directory_tab:
+        st.caption(tr(
+            "Selected Kaohsiung facilities from the local directory.",
+            "以下為本地目錄收錄的部分高雄院所。",
+        ))
+        query = st.text_input(
+            tr("Search facilities by name, district, or address", "搜尋院所名稱、行政區或地址"),
+            key="portal_directory_query",
+        ).strip().casefold()
+        facilities = [
+            facility for facility in get_facilities()
+            if query in " ".join(
+                str(facility.get(field) or "") for field in
+                ("name_en", "name_zh", "district_en", "district_zh", "address_zh")
+            ).casefold()
+        ]
+        if not facilities:
+            st.info(tr("No matching facilities.", "找不到符合的院所。"))
+        for facility in facilities:
+            name = facility.get("name_zh" if is_zh() else "name_en") or facility["name_zh"]
+            website = safe_link(facility.get("website_url"))
+            st.markdown(
+                '<article class="medical-card"><h3>' + escape(name) + '</h3><p>'
+                + escape(facility.get("address_zh") or "") + '</p>'
+                + (f'<a href="{escape(website)}" target="_blank" rel="noopener noreferrer">'
+                   + tr("Facility website", "院所網站") + '</a>' if website else "")
+                + '</article>',
+                unsafe_allow_html=True,
+            )
+    with evidence_tab:
+        st.markdown(tr(
+            "Navigo maps selected symptoms to potentially relevant departments using rules. "
+            "An independent physician reviewed 27 symptom-to-department rules for suitability "
+            "as navigation options. Facility records come from the directory and department matches "
+            "come from the recommendation API.",
+            "Navigo 透過規則將選擇的不適對應至可能相關的科別。獨立醫師已審查 27 條不適與科別的"
+            "對應規則，評估其作為就醫導航選項的合理性。院所資料來自目錄，科別配對由推薦 API 提供。",
+        ))
+        st.caption(tr(
+            "When available, distance is an approximate straight-line measurement. Confirm current "
+            "services and booking availability directly with the facility.",
+            "如有距離資料，顯示的是約略直線距離。請向院所確認目前服務及掛號情況。",
+        ))
+        st.link_button(
+            tr("National Health Insurance Administration", "中央健康保險署"),
+            "https://www.nhi.gov.tw/",
+        )
 
 elif st.session_state.dash_navigation == "Language Help":
 
