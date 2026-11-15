@@ -1118,18 +1118,18 @@ st.markdown("""
 }
 /* Tablet header spacing and controls, including large touch tablets. */
 @media (min-width:601px) and (max-width:1200px), (min-width:1201px) and (max-width:1400px) and (hover:none) {
-    .stApp .block-container {padding-top:29px!important;}
+    .stApp .block-container {padding-top:14px!important;}
     .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
     .stApp .st-key-navigo_header:not([data-testid="stLayoutWrapper"] > *) {
         top:0;
         background:#edf8f6!important;
     }
-    .stApp .st-key-navigo_header {padding-block:8px 10px!important;}
+    .stApp .st-key-navigo_header {padding-block:23px 0!important;}
     .stApp .st-key-navigo_header .navigo-wordmark {max-width:150px;}
 }
 /* Desktop header spacing is independent of the mobile layout. */
 @media (min-width:1201px) and (hover:hover), (min-width:1401px) {
-    .stApp .block-container {padding-top:37px!important;}
+    .stApp .block-container {padding-top:12px!important;}
     .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
     .stApp .st-key-navigo_header:not([data-testid="stLayoutWrapper"] > *) {
         top:0;
@@ -1137,7 +1137,7 @@ st.markdown("""
         background:#edf8f6!important;
     }
     .stApp .st-key-navigo_header {
-        padding-block:10px 12px!important;
+        padding-block:35px 2px!important;
     }
 }
 /* Match the transparent registration panel and frost the result cards. */
