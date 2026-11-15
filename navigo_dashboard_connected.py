@@ -691,10 +691,10 @@ NAVIGO_UNIFORM_HEADER = """
 }
 /* Tablet tabs and the phone navigation dock. */
 .st-key-navigo_phone_dock {display:none!important;}
-@media (min-width:1201px) {
+@media (min-width:1201px) and (hover:hover), (min-width:1401px) {
  .st-key-navigo_header [class*="st-key-header_nav_"] [data-testid="stIconMaterial"] {display:none;}
 }
-@media (min-width:601px) and (max-width:1200px) {
+@media (min-width:601px) and (max-width:1200px), (min-width:1201px) and (max-width:1400px) and (hover:none) {
  .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
    grid-template-columns:minmax(180px,2fr) repeat(4,44px) minmax(72px,.8fr) minmax(108px,1.2fr);
    justify-content:space-between;gap:.35rem!important;
@@ -748,10 +748,10 @@ NAVIGO_UNIFORM_HEADER = """
 .stApp .st-key-navigo_header [class*="st-key-header_nav_"] button [data-testid="stMarkdownContainer"] {
  margin:0!important;padding:0!important;text-align:center!important;
 }
-@media (min-width:1201px) {
+@media (min-width:1201px) and (hover:hover), (min-width:1401px) {
  .st-key-navigo_header [class*="st-key-header_nav_"] button [data-testid="stIconMaterial"] {display:none!important;}
 }
-@media (min-width:601px) and (max-width:1200px) {
+@media (min-width:601px) and (max-width:1200px), (min-width:1201px) and (max-width:1400px) and (hover:none) {
  .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
    justify-content:center;gap:.35rem!important;
    column-gap:.35rem!important;
@@ -772,7 +772,7 @@ NAVIGO_UNIFORM_HEADER = """
    position:absolute!important;clip-path:inset(50%);width:1px!important;height:1px!important;overflow:hidden;
  }
 }
-@media (min-width:601px) and (max-width:1200px) {
+@media (min-width:601px) and (max-width:1200px), (min-width:1201px) and (max-width:1400px) and (hover:none) {
  .stApp .st-key-header_nav_find_healthcare button [data-testid="stIconMaterial"] {display:none!important;}
  .stApp .st-key-header_nav_find_healthcare button {position:relative;}
  .stApp .st-key-header_nav_find_healthcare button::before {content:"";position:absolute;inset:0;margin:auto;pointer-events:none;width:24px;height:24px;flex:0 0 24px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%2324475a%22%20d%3D%22M9%202h6v2H9zM7%205h10v17h-3v-6h-4v6H7zM1%209h5v13H1zm17%200h5v13h-5z%22%2F%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M11%207h2v2h2v2h-2v2h-2v-2H9V9h2zM2%2012h2v1H2zm0%204h2v1H2zm18-4h2v1h-2zm0%204h2v1h-2z%22%2F%3E%3C%2Fsvg%3E");}
@@ -781,7 +781,7 @@ NAVIGO_UNIFORM_HEADER = """
  .stApp .st-key-phone_nav_find_healthcare button [data-testid="stIconMaterial"] {display:none!important;}
  .stApp .st-key-phone_nav_find_healthcare button::before {content:"";width:24px;height:24px;flex:0 0 24px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%2324475a%22%20d%3D%22M9%202h6v2H9zM7%205h10v17h-3v-6h-4v6H7zM1%209h5v13H1zm17%200h5v13h-5z%22%2F%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M11%207h2v2h2v2h-2v2h-2v-2H9V9h2zM2%2012h2v1H2zm0%204h2v1H2zm18-4h2v1h-2zm0%204h2v1h-2z%22%2F%3E%3C%2Fsvg%3E");}
 }
-@media (min-width:601px) and (max-width:1200px) {
+@media (min-width:601px) and (max-width:1200px), (min-width:1201px) and (max-width:1400px) and (hover:none) {
  .stApp .st-key-header_nav_language_help button [data-testid="stIconMaterial"] {display:none!important;}
  .stApp .st-key-header_nav_language_help button {position:relative;}
  .stApp .st-key-header_nav_language_help button::before {content:"";position:absolute;inset:0;margin:auto;pointer-events:none;width:24px;height:24px;flex:0 0 24px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23203d70%22%20d%3D%22M12%203c5.5%200%2010%203.6%2010%208s-4.5%208-10%208H9l-5%203%201-5c-2-1.5-3-3.5-3-6%200-4.4%204.5-8%2010-8Z%22%2F%3E%3Cpath%20fill%3D%22%2318a9e0%22%20stroke%3D%22white%22%20stroke-width%3D%22.9%22%20d%3D%22M4%202a2%202%200%200%200-2%202c0%202%201%203.5%203%204l.8-1.6C4.8%206%204.5%205.6%204.4%205A1.5%201.5%200%200%200%204%202Zm4%200a2%202%200%200%200-2%202c0%202%201%203.5%203%204l.8-1.6C8.8%206%208.5%205.6%208.4%205A1.5%201.5%200%200%200%208%202Zm9%2013a2%202%200%200%200-.4%203c-.1.6-.4%201-1.4%201.4L16%2021c2-.5%203-2%203-4a2%202%200%200%200-2-2Zm4%200a2%202%200%200%200-.4%203c-.1.6-.4%201-1.4%201.4L20%2021c2-.5%203-2%203-4a2%202%200%200%200-2-2Z%22%2F%3E%3C%2Fsvg%3E");}
@@ -816,7 +816,7 @@ NAVIGO_UNIFORM_HEADER = """
    padding:0 .45rem!important;
  }
 }
-@media (min-width:601px) and (max-width:1200px) {
+@media (min-width:601px) and (max-width:1200px), (min-width:1201px) and (max-width:1400px) and (hover:none) {
  .stApp .st-key-navigo_header [class*="st-key-header_nav_"] [data-testid="stButton"] button {
    box-shadow:none!important;padding:0!important;
  }
@@ -830,7 +830,7 @@ NAVIGO_UNIFORM_HEADER = """
 }
 
 /* Keep the three footer items side by side on tablet. */
-@media (min-width:601px) and (max-width:1200px) {
+@media (min-width:601px) and (max-width:1200px), (min-width:1201px) and (max-width:1400px) and (hover:none) {
  .stApp .trust-footer {
    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
    gap:1rem;align-items:start;padding:clamp(1rem,2.5vw,2rem);
@@ -845,7 +845,7 @@ NAVIGO_UNIFORM_HEADER = """
 }
 
 /* Use the same centerline for all navigation controls. */
-@media (min-width:1201px) {
+@media (min-width:1201px) and (hover:hover), (min-width:1401px) {
  .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
    display:grid!important;
    grid-template-columns:minmax(170px,1fr) repeat(4,minmax(0,1fr)) minmax(0,.85fr) minmax(0,1.05fr);
@@ -857,7 +857,7 @@ NAVIGO_UNIFORM_HEADER = """
    position:absolute;inset:0;display:grid;place-items:center;width:100%;
  }
 }
-@media (min-width:601px) and (max-width:1200px) {
+@media (min-width:601px) and (max-width:1200px), (min-width:1201px) and (max-width:1400px) and (hover:none) {
  .stApp .st-key-navigo_header [data-testid="stHorizontalBlock"] {
    grid-template-columns:minmax(0,1.05fr) repeat(4,minmax(44px,.37fr)) minmax(0,.68fr) minmax(0,.89fr);
    gap:clamp(4px,1vw,10px)!important;padding-inline:0;
@@ -933,7 +933,7 @@ html.navigo-header-scrolled .stApp .st-key-navigo_header:not([data-testid="stLay
    margin-bottom:calc(-1 * var(--st-spacing, 1rem));
  }
 }
-@media (min-width:1201px) {
+@media (min-width:1201px) and (hover:hover), (min-width:1401px) {
     .stApp .st-key-navigo_header [class*="st-key-header_nav_"] [data-testid="stButton"] button[kind] {
         background: transparent !important;
         border: 0 !important;
@@ -1116,9 +1116,43 @@ st.markdown("""
     background: #E6F5F2 !important;
     color: #115E59 !important;
 }
-@media (min-width:1201px) {
-    .stApp .block-container {padding-top:0!important;}
-    .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header) {margin-top:-26px;}
+/* Tablet header spacing and controls, including large touch tablets. */
+@media (min-width:601px) and (max-width:1200px), (min-width:1201px) and (max-width:1400px) and (hover:none) {
+    .stApp .block-container {padding-top:14px!important;}
+    .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
+    .stApp .st-key-navigo_header:not([data-testid="stLayoutWrapper"] > *) {
+        top:0;
+        background:#edf8f6!important;
+    }
+    .stApp .st-key-navigo_header {padding-block:8px 10px!important;}
+    .stApp .st-key-navigo_header .navigo-wordmark {max-width:150px;}
+}
+/* Desktop header spacing is independent of the mobile layout. */
+@media (min-width:1201px) and (hover:hover), (min-width:1401px) {
+    .stApp .block-container {padding-top:12px!important;}
+    .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
+    .stApp .st-key-navigo_header:not([data-testid="stLayoutWrapper"] > *) {
+        top:0;
+        margin-top:0;
+        background:#edf8f6!important;
+    }
+    .stApp .st-key-navigo_header {
+        padding-block:10px 12px!important;
+    }
+}
+/* Match the transparent registration panel and frost the result cards. */
+.stApp .st-key-communication_panel,
+.stApp .st-key-navigo_nearby_care [data-testid="stExpander"] > details {
+    background:transparent!important;
+    box-shadow:none!important;
+}
+.stApp .st-key-symptom_panel,
+.stApp .st-key-live_result_cards [class*="st-key-facility_card_"] {
+    background:rgba(255,255,255,.62)!important;
+    border:1px solid rgba(103,155,165,.27)!important;
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    box-shadow:0 3px 14px rgba(18,49,79,.06)!important;
 }
 /* Flat language and emergency controls across screen sizes. */
 .stApp .st-key-navigo_header :is(button[data-testid="stPopoverButton"], a.navigo-header-emergency):is(:link,:visited,:hover,:active,:focus,button) {
@@ -1137,6 +1171,12 @@ st.markdown("""
 }
 .stApp .st-key-navigo_header a.navigo-header-emergency:is(:link,:visited,:hover,:active,:focus) {
     background:#FFF5F4!important;
+}
+@media (min-width:1201px) and (hover:hover), (min-width:1401px) {
+    .stApp .st-key-navigo_header :is(button[data-testid="stPopoverButton"], a.navigo-header-emergency):is(:link,:visited,:hover,:active,:focus,button) {
+        min-height:44px!important;
+        padding-inline:8px!important;
+    }
 }
 .stApp .st-key-home_enter_healthcare [data-testid="stButton"] button {
     background:#F8FAFC!important;
