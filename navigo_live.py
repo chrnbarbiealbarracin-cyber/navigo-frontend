@@ -9,7 +9,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 from navigo_location import KAOHSIUNG_AREAS, KAOHSIUNG_DISTRICTS, browser_gps, gps_origin, valid_origin
 import streamlit as streamlit_module
-from navigo_evidence import match_evidence, readable_distance, listed_specialties
+from navigo_evidence import match_evidence, readable_distance, entrance_verified, listed_specialties
 
 BASE_URL = os.environ.get('NAVIGO_API_BASE_URL', 'https://navigo-backend-hd2l.onrender.com').rstrip('/')
 # Exact equivalent labels only; broad/combined dashboard concerns require confirmation.
@@ -333,7 +333,7 @@ def render_result_cards(st, tr, zh, result):
                 )
                 facility_symbol = (
                     '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" '
-                    'stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" '
+                    'stroke="#12314F" stroke-width="2.8" stroke-linecap="round" '
                     f'stroke-linejoin="round"><path d="{building}"/><path d="{building}" stroke="#178B95" stroke-width="1.4"/></svg>'
                 )
                 with st.container(border=True, key='facility_card_' + fid):
@@ -375,6 +375,8 @@ def render_result_cards(st, tr, zh, result):
                             f"Rule-matched symptoms: {evidence['matched_count']} / {evidence['selected_count']} (not confirmation this clinic handles every concern)",
                             f"規則相符的症狀：{evidence['matched_count']} / {evidence['selected_count']}（不代表本院所能處理所有不適）",
                         ))
+                    st.caption(tr('Entrance: verified in the supplied record' if entrance_verified(fac) else 'Entrance: not verified in the supplied record',
+                                  '入口：所提供紀錄標示已查核' if entrance_verified(fac) else '入口：所提供紀錄未標示已查核'))
                     a, b = st.columns(2)
                     destination = (fac.get('name_zh') or '') + ' ' + fac['address_zh']
                     directions = 'https://www.google.com/maps/dir/?' + urlencode({'api':'1', 'destination':destination})
@@ -501,7 +503,7 @@ def render_live_recommendations(st, tr, zh, selected):
                 'All includes hospitals, clinics, public health centers and other listed facilities.',
                 '全部院所包含醫院、診所、衛生所及其他收錄的醫療機構。'))
         origin = {}
-        with st.container(key="navigo_nearby_care"), st.expander(tr('Find nearby care (optional)', '搜尋附近醫療院所（選用）'), expanded=True, icon=':material/location_on:'):
+        with st.expander(tr('Find nearby care (optional)', '搜尋附近醫療院所（選用）'), expanded=True, icon=':material/location_on:'):
             st.caption(tr(
                 'You do not need to know your coordinates. Your browser asks permission only when you press Use my current location. '
                 'You can still search normally without sharing a location.',
