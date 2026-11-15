@@ -716,7 +716,7 @@ NAVIGO_UNIFORM_HEADER = """
  .stApp .st-key-navigo_header a.navigo-header-emergency {white-space:normal!important;}
  .stApp .st-key-navigo_phone_dock {
    position:fixed;z-index:900;left:12px;right:12px;
-   bottom:calc(70px + env(safe-area-inset-bottom, 0px));
+   bottom:calc(55px + env(safe-area-inset-bottom, 0px));
    padding:5px;background:#fff;border:1px solid #dbe7ed;border-radius:999px;
    box-shadow:0 6px 24px #12314f30;
  }
@@ -1118,7 +1118,7 @@ st.markdown("""
 }
 /* Tablet header spacing and controls, including large touch tablets. */
 @media (min-width:601px) and (max-width:1200px), (min-width:1201px) and (max-width:1400px) and (hover:none) {
-    .stApp .block-container {padding-top:14px!important;}
+    .stApp .block-container {padding-top:29px!important;}
     .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
     .stApp .st-key-navigo_header:not([data-testid="stLayoutWrapper"] > *) {
         top:0;
@@ -1129,7 +1129,7 @@ st.markdown("""
 }
 /* Desktop header spacing is independent of the mobile layout. */
 @media (min-width:1201px) and (hover:hover), (min-width:1401px) {
-    .stApp .block-container {padding-top:12px!important;}
+    .stApp .block-container {padding-top:37px!important;}
     .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
     .stApp .st-key-navigo_header:not([data-testid="stLayoutWrapper"] > *) {
         top:0;
