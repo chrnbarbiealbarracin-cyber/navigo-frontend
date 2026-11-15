@@ -1164,7 +1164,7 @@ st.markdown("""
 }
 .stApp :is(.st-key-symptom_panel,.st-key-timeline_panel),
 .stApp .st-key-live_result_cards [class*="st-key-facility_card_"] {
-    background:rgba(255,255,255,.62)!important;
+    background:rgba(255,255,255,.496)!important;
     border:1px solid rgba(103,155,165,.27)!important;
     backdrop-filter:blur(12px);
     -webkit-backdrop-filter:blur(12px);
