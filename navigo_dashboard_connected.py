@@ -716,7 +716,7 @@ NAVIGO_UNIFORM_HEADER = """
  .stApp .st-key-navigo_header a.navigo-header-emergency {white-space:normal!important;}
  .stApp .st-key-navigo_phone_dock {
    position:fixed;z-index:900;left:12px;right:12px;
-   bottom:calc(55px + env(safe-area-inset-bottom, 0px));
+   bottom:calc(70px + env(safe-area-inset-bottom, 0px));
    padding:5px;background:#fff;border:1px solid #dbe7ed;border-radius:999px;
    box-shadow:0 6px 24px #12314f30;
  }
