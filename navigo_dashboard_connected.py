@@ -723,20 +723,20 @@ NAVIGO_UNIFORM_HEADER = """
  html.navigo-scrolling-down .stApp .st-key-navigo_phone_dock,
  .stApp .st-key-navigo_phone_dock:focus-within {display:flex!important;}
  .st-key-navigo_phone_dock [data-testid="stHorizontalBlock"],
- .st-key-primary_symptom_grid [data-testid="stHorizontalBlock"] {
+ :is(.st-key-primary_symptom_grid,.st-key-secondary_symptom_grid) [data-testid="stHorizontalBlock"] {
    display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem!important;width:100%;
  }
- .st-key-primary_symptom_grid [data-testid="stHorizontalBlock"] {
+ :is(.st-key-primary_symptom_grid,.st-key-secondary_symptom_grid) [data-testid="stHorizontalBlock"] {
    grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.4rem,4vw,1rem)!important;
  }
  .st-key-navigo_phone_dock [data-testid="stColumn"],
- .st-key-primary_symptom_grid [data-testid="stColumn"] {width:100%!important;min-width:0!important;}
+ :is(.st-key-primary_symptom_grid,.st-key-secondary_symptom_grid) [data-testid="stColumn"] {width:100%!important;min-width:0!important;}
  .st-key-navigo_phone_dock button {min-height:44px;border:0;border-radius:999px;}
  .st-key-navigo_phone_dock button p {font-size:0!important;}
- .stApp .st-key-primary_symptom_grid button {
+ .stApp :is(.st-key-primary_symptom_grid,.st-key-secondary_symptom_grid) button {
    min-height:88px;padding:.4rem .2rem;border-radius:14px;
  }
- .stApp .st-key-primary_symptom_grid button p {white-space:pre-line;overflow-wrap:anywhere;}
+ .stApp :is(.st-key-primary_symptom_grid,.st-key-secondary_symptom_grid) button p {white-space:pre-line;overflow-wrap:anywhere;}
  .stApp .st-key-symptom_panel {padding:.65rem!important;}
 }
 
@@ -1162,7 +1162,7 @@ st.markdown("""
     background:transparent!important;
     box-shadow:none!important;
 }
-.stApp .st-key-symptom_panel,
+.stApp :is(.st-key-symptom_panel,.st-key-timeline_panel),
 .stApp .st-key-live_result_cards [class*="st-key-facility_card_"] {
     background:rgba(255,255,255,.62)!important;
     border:1px solid rgba(103,155,165,.27)!important;
@@ -1397,26 +1397,27 @@ if st.session_state.dash_navigation == "Home":
                     "更多症狀（牙痛、紅疹、眼部、扭傷等）",
                 ), expanded=bool(symptom_query and visible_secondary)
             ):
-                for row_start in range(0, len(visible_secondary), 2):
-                    cols = st.columns(2)
-                    for c_idx, code in enumerate(
-                        visible_secondary[row_start : row_start + 2]
-                    ):
-                        with cols[c_idx]:
-                            is_active = code in st.session_state.dash_selected
-                            en_name, zh_name, _ = SYMPTOMS[code]
-                            name = zh_name if is_zh() else en_name
-                            label = name
+                with st.container(key="secondary_symptom_grid"):
+                    for row_start in range(0, len(visible_secondary), 3):
+                        cols = st.columns(3)
+                        for c_idx, code in enumerate(
+                            visible_secondary[row_start : row_start + 3]
+                        ):
+                            with cols[c_idx]:
+                                is_active = code in st.session_state.dash_selected
+                                en_name, zh_name, _ = SYMPTOMS[code]
+                                name = zh_name if is_zh() else en_name
+                                label = name
 
-                            st.button(
-                                label,
-                                help=name,
-                                key=f"sym_sec_{code}",
-                                type="primary" if is_active else "secondary",
-                                use_container_width=True,
-                                on_click=toggle_symptom,
-                                args=(code,),
-                            )
+                                st.button(
+                                    label,
+                                    help=name,
+                                    key=f"sym_sec_{code}",
+                                    type="primary" if is_active else "secondary",
+                                    use_container_width=True,
+                                    on_click=toggle_symptom,
+                                    args=(code,),
+                                )
 
             # Selected Summary Chip
             sel_count = len(st.session_state.dash_selected)
