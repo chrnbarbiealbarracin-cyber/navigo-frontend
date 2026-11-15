@@ -1124,7 +1124,7 @@ st.markdown("""
         top:0;
         background:#edf8f6!important;
     }
-    .stApp .st-key-navigo_header {padding-block:23px 0!important;}
+    .stApp .st-key-navigo_header {padding-block:8px 0px!important;}
     .stApp .st-key-navigo_header .navigo-wordmark {max-width:150px;}
 }
 /* Desktop header spacing is independent of the mobile layout. */
@@ -1137,8 +1137,24 @@ st.markdown("""
         background:#edf8f6!important;
     }
     .stApp .st-key-navigo_header {
-        padding-block:35px 2px!important;
+        padding-block:10px 2px!important;
     }
+}
+/* Put the extra spacing above the actual logo row. */
+@media (min-width:601px) {
+    .stApp .st-key-navigo_header .navigo-brand {
+        padding-top:var(--navigo-logo-top);
+    }
+    .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-navigo_header),
+    .stApp .st-key-navigo_header:not([data-testid="stLayoutWrapper"] > *) {
+        margin-bottom:-10px;
+    }
+}
+@media (min-width:601px) and (max-width:1200px), (min-width:1201px) and (max-width:1400px) and (hover:none) {
+    .stApp .st-key-navigo_header {--navigo-logo-top:15px;}
+}
+@media (min-width:1201px) and (hover:hover), (min-width:1401px) {
+    .stApp .st-key-navigo_header {--navigo-logo-top:25px;}
 }
 /* Match the transparent registration panel and frost the result cards. */
 .stApp .st-key-communication_panel,
