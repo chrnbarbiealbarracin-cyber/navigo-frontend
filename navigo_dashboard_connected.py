@@ -18,6 +18,9 @@ import hashlib
 import json
 from urllib.parse import urlencode
 from html import escape
+import unicodedata
+import re
+import hashlib
 import streamlit as st
 import streamlit.components.v1 as components
 from navigo_live import render_live_recommendations, prepare_symptom_catalog
@@ -584,8 +587,94 @@ def open_healthcare_results():
     st.session_state.dash_scroll_to_results_top = True
 
 
+OTHER_CONCERN_ALIASES = {
+    "my back aches": "BACK_PAIN", "我的背很痛": "BACK_PAIN", "我背痛": "BACK_PAIN",
+    "my head hurts": "HEADACHE", "我頭很痛": "HEADACHE", "我的頭很痛": "HEADACHE",
+    "i have a cough": "COUGH", "我一直咳嗽": "COUGH",
+    "my throat hurts": "SORE_THROAT", "我喉嚨痛": "SORE_THROAT",
+    "i have a fever": "FEVER", "我發燒了": "FEVER",
+}
+
+
+def normalize_concern(text):
+    return " ".join(unicodedata.normalize("NFKC", text).casefold().split()).strip(".!?。！？")
+
+
+def typed_symptom_codes(text, supported, catalog):
+    parts = {normalize_concern(part) for part in re.split(
+        r"[,，、;；。\n]|\band\b|而且|以及", normalize_concern(text)
+    )}
+    return [
+        code for code in supported if code in catalog
+        and (any(OTHER_CONCERN_ALIASES.get(part) == code for part in parts)
+             or any(normalize_concern(label) in parts for label in catalog[code][:2]))
+    ]
+
+
+def search_home_healthcare():
+    state = st.session_state
+    text = state.get("dash_other_concern_text", "") if state.get("dash_other_concern_open") else ""
+    if text.strip():
+        state.dash_other_review = text
+    elif state.dash_selected:
+        open_healthcare_results()
+
+
+def render_other_concern():
+    state = st.session_state
+    text = st.text_area(
+        tr("Describe what you’re experiencing", "請描述您的感受或遇到的困擾"),
+        key="dash_other_concern_text", max_chars=500,
+    )
+    if not text.strip() or state.get("dash_other_review") != text:
+        return
+    st.markdown("**" + tr("Review everything you reported", "確認您描述的所有情況") + "**")
+    st.text(text)
+    supported = state.get("dashboard_api_ids", {})
+    matches = typed_symptom_codes(text, supported, SYMPTOMS)
+    if not matches:
+        st.info(tr("No supported symptom was recognized in this note. You can still add it to your card.",
+                   "這段描述中沒有辨識到支援的症狀，仍可加入您的溝通小卡。"))
+    else:
+        st.caption(tr("Choose what to use for facility matching. Your full note can go on the card.",
+                      "請選擇用於搜尋院所的症狀。完整原文可加入溝通小卡。"))
+    review_key = hashlib.sha256(text.encode()).hexdigest()[:16]
+    chosen = st.multiselect(
+        tr("Symptoms to search for", "要搜尋的症狀"),
+        options=matches, format_func=lambda code: translated(SYMPTOMS, code),
+        key=f"dash_other_choices_{review_key}",
+    ) if matches else []
+    wants_counseling = st.checkbox(
+        tr("Would you also like help with feelings or worries? Show counseling options.",
+           "您也想為情緒或煩惱尋求幫助嗎？顯示諮商選項。"),
+        key=f"dash_other_counseling_{review_key}",
+    )
+    if wants_counseling:
+        st.info(tr("You can contact your school’s counseling center for support. "
+                   "You can also share what you wrote with a clinician.",
+                   "您可以聯絡學校的諮商中心尋求支持，也可以將您的描述提供給醫療人員。"))
+    include_note = st.checkbox(
+        tr("Include my full message on my communication card when I search",
+           "搜尋時將完整原文加入我的溝通小卡"),
+        key=f"dash_other_include_note_{review_key}",
+    )
+    if st.button(tr("Add original words to my card", "將原文加入小卡"), key="dash_save_other_note"):
+        state.dash_other_card_note = text
+    if st.button(tr("Search confirmed symptoms", "搜尋已確認的症狀"), key="dash_search_reviewed",
+                 disabled=not (chosen or state.dash_selected)):
+        if include_note:
+            state.dash_other_card_note = text
+        state.dash_selected = list(dict.fromkeys([*state.dash_selected, *chosen]))
+        state.dash_other_review = None
+        open_healthcare_results()
+        st.rerun()
+
+
 def toggle_symptom(code):
     """Toggle symptom in session state without losing other inputs."""
+    if code == "OTHER":
+        st.session_state.dash_other_concern_open = not st.session_state.get("dash_other_concern_open", False)
+        return
     curr = list(st.session_state.dash_selected)
     if code in curr:
         curr.remove(code)
@@ -1390,6 +1479,9 @@ if st.session_state.dash_navigation == "Home":
                                 args=(code,),
                             )
 
+            if st.session_state.get("dash_other_concern_open", False):
+                render_other_concern()
+
             # Secondary specific concerns in clean expander
             with st.expander(
                 tr(
@@ -1664,8 +1756,8 @@ if st.session_state.dash_navigation == "Home":
             st.button(
                 tr("Find Healthcare", "尋找醫療院所"),
                 key="home_enter_healthcare", type="secondary", use_container_width=True,
-                disabled=not st.session_state.dash_selected,
-                on_click=open_healthcare_results,
+                disabled=not (st.session_state.dash_selected or st.session_state.get("dash_other_concern_open")),
+                on_click=search_home_healthcare,
             )
     st.markdown('<div id="bilingual-communication-card" style="scroll-margin-top:5rem"></div>', unsafe_allow_html=True)
     with st.container():
@@ -1691,7 +1783,8 @@ if st.session_state.dash_navigation == "Home":
                     )
                 )
 
-            if selected_syms:
+            other_note = st.session_state.get("dash_other_card_note", "")
+            if selected_syms or other_note:
                 first = st.session_state.dash_first
                 latest = st.session_state.dash_latest
                 group = [c for c in st.session_state.dash_group if c in selected_syms]
@@ -1727,6 +1820,10 @@ if st.session_state.dash_navigation == "Home":
                 if latest in selected_syms:
                     english_lines.append("Appeared most recently: " + SYMPTOMS[latest][0])
                     chinese_lines.append("最近出現：" + SYMPTOMS[latest][1])
+
+                if other_note:
+                    english_lines.extend(["", "Student’s original words:", other_note])
+                    chinese_lines.extend(["", "學生原文：", other_note])
 
                 english_summary = "\n".join(english_lines)
                 chinese_summary = "\n".join(chinese_lines)
