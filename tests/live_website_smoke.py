@@ -88,39 +88,74 @@ def test_browser(browser, label, viewport, mobile=False):
                                   has_touch=mobile, locale="en-US")
     page = context.new_page()
     try:
-        response = page.goto(FRONTEND, wait_until="domcontentloaded", timeout=120000)
-        page.locator('[data-testid="stAppViewContainer"]').first.wait_for(
-            state="visible", timeout=120000)
-        page.wait_for_timeout(8000)
+        response = page.goto(FRONTEND, wait_until="domcontentloaded", timeout=95000)
+        # The live site's HTML doesn't expose Streamlit's old stAppViewContainer
+        # test id. Verify real user-visible content instead (observed in 2026-11-18
+        # screenshots for both desktop and mobile despite old selector timeouts).
+        page.wait_for_function(
+            "() => document.body && document.body.innerText.includes('1. How do you feel?')",
+            timeout=75000,
+        )
+        page.wait_for_timeout(2500)
         code = response.status if response else 0
         app_errors = page.locator('[data-testid="stException"]').count()
-        text = page.locator("body").inner_text(timeout=20000)
-        record(f"live-{label}-streamlit-load",
-               code == 200 and app_errors == 0 and len(text) > 70,
-               f"HTTP {code}; chars={len(text)}; stExceptions={app_errors}; heading={text[:160]!r}")
-        page.screenshot(path=str(OUT / (label + "-homepage.png")), full_page=True, timeout=30000)
-        # Click the actual Nav button if present and gather public labels.
-        nav = page.get_by_role("button", name=re.compile(r"Find Healthcare|尋找醫療院所", re.I))
-        if nav.count() == 0:
-            nav = page.get_by_text("Find Healthcare", exact=True)
-        if nav.count() > 0:
-            nav.first.click(timeout=30000)
-            page.wait_for_timeout(5000)
-            active = page.locator("body").inner_text(timeout=20000)
+        body_text = page.locator("body").inner_text(timeout=15000)
+        record(f"live-{label}-homepage",
+               app_errors == 0 and "Find the right care." in body_text
+               and "Symptom timeline" in body_text,
+               f"HTTP {code}; body_chars={len(body_text)}; errors={app_errors}; expected homepage and symptom timeline visible")
+        page.screenshot(path=str(OUT / (label + "-homepage.png")),
+                        full_page=True, timeout=25000)
+
+        # Exercise the actual symptom picker before opening Find Healthcare.
+        try:
+            search = page.get_by_placeholder(re.compile(r"Try cough", re.I))
+            search.first.fill("fever", timeout=25000)
+            search.first.press("Enter")
+            fever = page.get_by_role("button", name=re.compile(r"^Fever$", re.I))
+            fever.first.wait_for(state="visible", timeout=30000)
+            fever.first.click(timeout=25000)
+            page.wait_for_timeout(2000)
+            selected_text = page.locator("body").inner_text(timeout=15000)
+            selected_ok = ("symptom(s) selected" in selected_text
+                           or "1 symptom" in selected_text)
+            record(f"live-{label}-select-fever", selected_ok,
+                   f"Fever selected; selection visible={selected_ok}")
+        except Exception as exc:
+            record(f"live-{label}-select-fever", False, repr(exc))
+
+        try:
+            nav = page.get_by_role("button", name=re.compile(r"Find Healthcare", re.I))
+            if nav.count() == 0:
+                nav = page.get_by_text("Find Healthcare", exact=True)
+            if nav.count() == 0:
+                raise ValueError("Find Healthcare navigation button not located")
+            nav.last.click(timeout=30000)
+            page.wait_for_function(
+                "() => document.body && document.body.innerText.includes('Healthcare matching how you feel')",
+                timeout=60000,
+            )
+            page.wait_for_timeout(9000)
+            active = page.locator("body").inner_text(timeout=15000)
             page.screenshot(path=str(OUT / (label + "-healthcare.png")),
-                            full_page=True, timeout=30000)
+                            full_page=True, timeout=25000)
             labels = [x for x in [
                 "Type of healthcare facility", "Find nearby care", "My location",
-                "Choose district/area", "No location", "No matching",
-                "Healthcare matching how you feel"
+                "Choose district/area", "No location", "matching facilities",
+                "matching clinics", "Healthcare matching how you feel"
             ] if x in active]
-            record(f"live-{label}-healthcare-navigation",
-                   len(active) > 80 and page.locator('[data-testid="stException"]').count() == 0,
-                   f"Clicked Find Healthcare; visible labels={labels}; text_chars={len(active)}")
-        else:
-            record(f"live-{label}-healthcare-navigation", False,
-                   "Find Healthcare navigation control not found; saved homepage screenshot")
-    except (Exception, BrowserTimeout) as exc:
+            passed = ("Healthcare matching how you feel" in active and
+                      page.locator('[data-testid="stException"]').count() == 0)
+            record(f"live-{label}-healthcare-navigation", passed,
+                   f"Clicked Find Healthcare after Fever; labels={labels}; chars={len(active)}")
+        except Exception as exc:
+            record(f"live-{label}-healthcare-navigation", False, repr(exc))
+            try:
+                page.screenshot(path=str(OUT / (label + "-navigation-failure.png")),
+                                full_page=True, timeout=5000)
+            except Exception:
+                pass
+    except Exception as exc:
         record(f"live-{label}-browser", False, repr(exc))
         try:
             page.screenshot(path=str(OUT / (label + "-failure.png")),
@@ -129,6 +164,7 @@ def test_browser(browser, label, viewport, mobile=False):
             pass
     finally:
         context.close()
+
 
 
 def main():
