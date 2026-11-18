@@ -30,6 +30,7 @@ def app_frame(page):
     raise RuntimeError("Staging Streamlit content frame not found. URLs: "+str([f.url for f in page.frames])[:500])
 
 def visit(browser,kind,viewport,mobile=False):
+    print(f"RECHECK {kind}: testing staging app accessibility after sharing update", flush=True)
     context=browser.new_context(viewport=viewport,is_mobile=mobile,has_touch=mobile,locale="en-US")
     page=context.new_page()
     app=None
