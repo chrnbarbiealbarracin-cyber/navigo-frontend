@@ -23,7 +23,7 @@ class Code00FrontendTests(unittest.TestCase):
         for required in (
             "General outpatient consultation available",
             "提供一般門診診療服務",
-            "Other general outpatient clinics",
+            "Nearest-first results",
             "其他一般門診診所",
             "Get Directions", "Google Maps", "Show on Map",
             "Choose district/area", "No location",
@@ -33,7 +33,7 @@ class Code00FrontendTests(unittest.TestCase):
             with self.subTest(required=required):
                 self.assertIn(required, SOURCE)
 
-    def test_grouping_fails_closed_for_unverified_clinics(self):
+    def test_backend_order_preserved_even_when_code00_is_closer(self):
         tree = ast.parse(SOURCE)
         selected = [
             node for node in tree.body if isinstance(node, ast.FunctionDef)
@@ -68,7 +68,23 @@ class Code00FrontendTests(unittest.TestCase):
         self.assertEqual(
             [x["facility_id"] for x in
              namespace["group_facilities_on_page"]([general, department])],
-            ["3502010999", "3502010365"],
+            ["3502010365", "3502010999"],
+        )
+        # Regression: a nearer Code-00 clinic must not be pushed below
+        # farther specialty providers. API is already distance sorted.
+        near_specialty = {**department, "distance_km": 0.05, "facility_id": "sun"}
+        near_general = {**general, "distance_km": 0.41, "facility_id": "xingmei"}
+        farther_specialty = {**department, "distance_km": 1.17, "facility_id": "nantian"}
+        ranked_api_page = [near_specialty, near_general, farther_specialty]
+        self.assertEqual(
+            [row["facility_id"] for row in
+             namespace["group_facilities_on_page"](ranked_api_page)],
+            ["sun", "xingmei", "nantian"],
+        )
+        self.assertEqual(
+            [row["distance_km"] for row in
+             namespace["group_facilities_on_page"](ranked_api_page)],
+            [0.05, 0.41, 1.17],
         )
 
     def test_only_backend_can_activate_extra_option(self):
