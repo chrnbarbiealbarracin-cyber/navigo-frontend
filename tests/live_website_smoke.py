@@ -83,71 +83,92 @@ def test_api():
             record("live-POST-" + symptom, False, repr(exc))
 
 
+def find_streamlit_frame(page):
+    """Cloud hosting may place the actual Streamlit interface in an iframe."""
+    diagnostic = []
+    for attempt in range(24):
+        diagnostic = []
+        for frame in page.frames:
+            try:
+                body = frame.locator("body").inner_text(timeout=2500)
+            except Exception as exc:
+                body = ""
+                diagnostic.append(f"{frame.url[:160]}: {type(exc).__name__}")
+            else:
+                diagnostic.append(f"{frame.url[:180]} => {len(body)} chars: {body[:95]!r}")
+                if "Find the right care." in body and "How do you feel?" in body:
+                    print(f"LIVE APP FRAME: {frame.url}", flush=True)
+                    return frame
+        if attempt % 5 == 0:
+            print(f"LIVE FRAME PROBE [{attempt}]: " + " | ".join(diagnostic)[:1800],
+                  flush=True)
+        time.sleep(2)
+    raise RuntimeError("No content-bearing Streamlit frame found; frames: " +
+                       " | ".join(diagnostic)[:900])
+
+
 def test_browser(browser, label, viewport, mobile=False):
     context = browser.new_context(viewport=viewport, is_mobile=mobile,
                                   has_touch=mobile, locale="en-US")
     page = context.new_page()
     try:
         response = page.goto(FRONTEND, wait_until="domcontentloaded", timeout=95000)
-        # The live site's HTML doesn't expose Streamlit's old stAppViewContainer
-        # test id. Verify real user-visible content instead (observed in 2026-11-18
-        # screenshots for both desktop and mobile despite old selector timeouts).
-        page.wait_for_function(
-            "() => document.body && document.body.innerText.includes('1. How do you feel?')",
-            timeout=75000,
-        )
-        page.wait_for_timeout(2500)
+        app = find_streamlit_frame(page)
         code = response.status if response else 0
-        app_errors = page.locator('[data-testid="stException"]').count()
-        body_text = page.locator("body").inner_text(timeout=15000)
+        body_text = app.locator("body").inner_text(timeout=20000)
+        app_errors = app.locator('[data-testid="stException"]').count()
         record(f"live-{label}-homepage",
-               app_errors == 0 and "Find the right care." in body_text
-               and "Symptom timeline" in body_text,
-               f"HTTP {code}; body_chars={len(body_text)}; errors={app_errors}; expected homepage and symptom timeline visible")
+               "Find the right care." in body_text and
+               "Symptom timeline" in body_text and app_errors == 0,
+               f"HTTP {code}; app_frame={app.url[:130]}; body_chars={len(body_text)}; errors={app_errors}")
         page.screenshot(path=str(OUT / (label + "-homepage.png")),
-                        full_page=True, timeout=25000)
+                        full_page=True, timeout=30000)
 
-        # Exercise the actual symptom picker before opening Find Healthcare.
         try:
-            search = page.get_by_placeholder(re.compile(r"Try cough", re.I))
+            search = app.get_by_placeholder(re.compile(r"Try cough", re.I))
             search.first.fill("fever", timeout=25000)
-            search.first.press("Enter")
-            fever = page.get_by_role("button", name=re.compile(r"^Fever$", re.I))
-            fever.first.wait_for(state="visible", timeout=30000)
+            search.first.press("Enter", timeout=25000)
+            fever = app.get_by_role("button", name=re.compile(r"^Fever$", re.I))
+            fever.first.wait_for(state="visible", timeout=25000)
             fever.first.click(timeout=25000)
-            page.wait_for_timeout(2000)
-            selected_text = page.locator("body").inner_text(timeout=15000)
-            selected_ok = ("symptom(s) selected" in selected_text
-                           or "1 symptom" in selected_text)
-            record(f"live-{label}-select-fever", selected_ok,
-                   f"Fever selected; selection visible={selected_ok}")
+            app.wait_for_function(
+                "() => document.body && /symptom\\(s\\) selected|1 symptom/.test(document.body.innerText)",
+                timeout=35000,
+            )
+            record(f"live-{label}-select-fever", True,
+                   "Fever symptom selection updated the live session")
         except Exception as exc:
             record(f"live-{label}-select-fever", False, repr(exc))
+            try:
+                page.screenshot(path=str(OUT / (label + "-symptom-failure.png")),
+                                full_page=True, timeout=5000)
+            except Exception:
+                pass
 
         try:
-            nav = page.get_by_role("button", name=re.compile(r"Find Healthcare", re.I))
+            nav = app.get_by_role("button", name=re.compile(r"Find Healthcare", re.I))
             if nav.count() == 0:
-                nav = page.get_by_text("Find Healthcare", exact=True)
+                nav = app.get_by_text("Find Healthcare", exact=True)
             if nav.count() == 0:
-                raise ValueError("Find Healthcare navigation button not located")
+                raise ValueError("Find Healthcare button missing in active app frame")
             nav.last.click(timeout=30000)
-            page.wait_for_function(
+            app.wait_for_function(
                 "() => document.body && document.body.innerText.includes('Healthcare matching how you feel')",
-                timeout=60000,
+                timeout=65000,
             )
             page.wait_for_timeout(9000)
-            active = page.locator("body").inner_text(timeout=15000)
+            active = app.locator("body").inner_text(timeout=20000)
             page.screenshot(path=str(OUT / (label + "-healthcare.png")),
-                            full_page=True, timeout=25000)
+                            full_page=True, timeout=30000)
             labels = [x for x in [
                 "Type of healthcare facility", "Find nearby care", "My location",
                 "Choose district/area", "No location", "matching facilities",
                 "matching clinics", "Healthcare matching how you feel"
             ] if x in active]
-            passed = ("Healthcare matching how you feel" in active and
-                      page.locator('[data-testid="stException"]').count() == 0)
+            passed = "Healthcare matching how you feel" in active and (
+                app.locator('[data-testid="stException"]').count() == 0)
             record(f"live-{label}-healthcare-navigation", passed,
-                   f"Clicked Find Healthcare after Fever; labels={labels}; chars={len(active)}")
+                   f"Opened Find Healthcare; labels={labels}; body_chars={len(active)}")
         except Exception as exc:
             record(f"live-{label}-healthcare-navigation", False, repr(exc))
             try:
