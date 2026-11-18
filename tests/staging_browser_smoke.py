@@ -115,6 +115,11 @@ def visit(browser,kind,viewport,mobile=False):
                    matches[label_en] and matches[expected_rank_caption]
                    and matches["Get Directions"] and matches["Google Maps"],
                    f"Markers={matches}; labels in rendered page body")
+            report(kind+"-uniform-care-layout",
+                   "GENERAL OUTPATIENT SERVICE" in txt
+                   and "Why this facility?" not in txt
+                   and "Entrance: not verified" not in txt,
+                   "General outpatient service is shown directly in the uniform card panel; no Why this facility expander")
             # Distances may be missing for some facilities. Compare only those
             # with actual distance values; backend puts unrankeable facilities last.
             known=[float(x) for x in re.findall(r"Approx\. ([0-9]+(?:\.[0-9]+)?) km",txt)]
