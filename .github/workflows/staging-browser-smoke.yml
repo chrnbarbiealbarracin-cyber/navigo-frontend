@@ -1,0 +1,33 @@
+name: Navigo staging browser smoke (no deployment)
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/code00-general-outpatient-seven-symptoms
+    paths:
+      - tests/staging_browser_smoke.py
+      - .github/workflows/staging-browser-smoke.yml
+permissions:
+  contents: read
+jobs:
+  staging-browser-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Chromium smoke dependencies
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Test staging Streamlit frontend in browser
+        run: python tests/staging_browser_smoke.py
+      - name: Save QA report and screenshots on success or failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Navigo-staging-browser-QA
+          path: staging-browser-evidence/
+          if-no-files-found: warn
