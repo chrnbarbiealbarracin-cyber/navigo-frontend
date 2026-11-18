@@ -1,0 +1,31 @@
+name: Navigo quick live network probe
+on:
+  push:
+    branches:
+      - feat/code00-general-outpatient-seven-symptoms
+    paths:
+      - .github/workflows/navigo-quick-public-probe.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-network-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Inspect public Render API and Streamlit HTML using networked runner
+        shell: bash
+        run: |
+          set +e
+          echo "::group::Render health HTTP"
+          curl -L -sS -w "\nHTTP %{http_code}; DNS %{time_namelookup}s; connect %{time_connect}s; total %{time_total}s\n" --max-time 18 -o /tmp/navigo-health.json https://navigo-backend-hd2l.onrender.com/api/health
+          echo "curl_exit=$?"
+          head -c 500 /tmp/navigo-health.json 2>/dev/null || true
+          echo
+          echo "::endgroup::"
+          echo "::group::Streamlit homepage HTTP"
+          curl -L -sS -w "\nHTTP %{http_code}; DNS %{time_namelookup}s; connect %{time_connect}s; total %{time_total}s\n" --max-time 18 -o /tmp/navigo-homepage.html https://chrnbarbiealbarracin-cyber-na-navigo-dashboard-connected-s2pz3b.streamlit.app/
+          echo "curl_exit=$?"
+          head -c 200 /tmp/navigo-homepage.html 2>/dev/null || true
+          echo
+          echo "::endgroup::"
