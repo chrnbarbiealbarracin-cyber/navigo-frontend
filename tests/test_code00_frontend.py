@@ -1,0 +1,83 @@
+"""Offline guardrails for supplementary general outpatient cards.
+
+These tests inspect the Streamlit source without importing or launching Streamlit.
+Production API integration and end-to-end browser behavior require separate checks.
+"""
+import ast
+from pathlib import Path
+import unittest
+
+SOURCE_PATH = Path(__file__).resolve().parents[1] / "navigo_live.py"
+SOURCE = SOURCE_PATH.read_text(encoding="utf-8")
+
+
+class Code00FrontendTests(unittest.TestCase):
+    def test_python_syntax_and_existing_interface_remains(self):
+        tree = ast.parse(SOURCE)
+        names = {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
+        self.assertTrue({
+            "render_result_cards", "render_live_recommendations",
+            "is_general_outpatient_option", "group_facilities_on_page",
+            "validate_recommendation_response"
+        }.issubset(names))
+        for required in (
+            "General outpatient consultation available",
+            "提供一般門診診療服務",
+            "Other general outpatient clinics",
+            "其他一般門診診所",
+            "Get Directions", "Google Maps", "Show on Map",
+            "Choose district/area", "No location",
+            "expected_district=origin.get('district')",
+            "api_call('/api/recommendations/query', payload)",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, SOURCE)
+
+    def test_grouping_fails_closed_for_unverified_clinics(self):
+        tree = ast.parse(SOURCE)
+        selected = [
+            node for node in tree.body if isinstance(node, ast.FunctionDef)
+            and node.name in ("is_general_outpatient_option", "group_facilities_on_page")
+        ]
+        self.assertEqual(len(selected), 2)
+        namespace = {}
+        exec(compile(ast.Module(body=selected, type_ignores=[]),
+                     str(SOURCE_PATH), "exec"), namespace)
+        general = {
+            "facility_id": "3502010365",
+            "result_group": "GENERAL_OUTPATIENT_OPTIONS",
+            "recommendation_evidence_level":
+                "GENERAL_OUTPATIENT_CANDIDATE_NOT_SPECIFIC_SERVICE_VERIFIED",
+            "general_outpatient_symptom_ids": ["sore_throat"],
+        }
+        department = {
+            "facility_id": "3502010999",
+            "result_group": "DEPARTMENT_MATCHES",
+            "recommendation_evidence_level":
+                "NHIA_DIRECTORY_DEPARTMENT_MATCH_NOT_PROVIDER_VERIFIED",
+            "general_outpatient_symptom_ids": [],
+        }
+        self.assertTrue(namespace["is_general_outpatient_option"](general))
+        self.assertFalse(namespace["is_general_outpatient_option"](department))
+        self.assertFalse(namespace["is_general_outpatient_option"]({
+            **general, "recommendation_evidence_level": "UNVERIFIED"
+        }))
+        self.assertFalse(namespace["is_general_outpatient_option"]({
+            **general, "general_outpatient_symptom_ids": []
+        }))
+        self.assertEqual(
+            [x["facility_id"] for x in
+             namespace["group_facilities_on_page"]([general, department])],
+            ["3502010999", "3502010365"],
+        )
+
+    def test_only_backend_can_activate_extra_option(self):
+        self.assertIn("item.get('result_group') == 'GENERAL_OUTPATIENT_OPTIONS'", SOURCE)
+        self.assertIn("raise APIContractError('Invalid general outpatient result evidence')", SOURCE)
+        self.assertIn("fac.get('general_outpatient_display_label')", SOURCE)
+        self.assertIn("positions = {str(f['facility_id']): facility_coordinates(f) for f in items}", SOURCE)
+        self.assertIn("with area_map:", SOURCE)
+
+
+if __name__ == "__main__":
+    unittest.main()
