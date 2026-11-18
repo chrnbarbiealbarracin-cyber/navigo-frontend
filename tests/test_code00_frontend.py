@@ -33,6 +33,23 @@ class Code00FrontendTests(unittest.TestCase):
             with self.subTest(required=required):
                 self.assertIn(required, SOURCE)
 
+    def test_uniform_service_panels_replace_why_this_facility(self):
+        card_source = SOURCE.split("def render_result_cards(", 1)[1].split(
+            "def render_manual_area_selection(", 1
+        )[0]
+        self.assertNotIn("Why this facility?", card_source)
+        self.assertNotIn("st.expander(", card_source)
+        self.assertNotIn("Entrance: not verified", card_source)
+        self.assertIn("NHIA / DIRECTORY-LISTED DEPARTMENTS", card_source)
+        self.assertIn("MAIN ADVERTISED CARE FOCUS", card_source)
+        self.assertIn("GENERAL OUTPATIENT SERVICE", card_source)
+        self.assertIn("General outpatient consultation available", card_source)
+        self.assertIn("verified_provider_care(fac, zh)", card_source)
+        self.assertIn("specialties['listed']", card_source)
+        self.assertIn("facility-care-focus", card_source)
+        self.assertIn("Get Directions", card_source)
+        self.assertIn("Google Maps", card_source)
+
     def test_backend_order_preserved_even_when_code00_is_closer(self):
         tree = ast.parse(SOURCE)
         selected = [
@@ -90,7 +107,7 @@ class Code00FrontendTests(unittest.TestCase):
     def test_only_backend_can_activate_extra_option(self):
         self.assertIn("item.get('result_group') == 'GENERAL_OUTPATIENT_OPTIONS'", SOURCE)
         self.assertIn("raise APIContractError('Invalid general outpatient result evidence')", SOURCE)
-        self.assertIn("fac.get('general_outpatient_display_label')", SOURCE)
+        self.assertIn("GENERAL OUTPATIENT SERVICE", SOURCE)
         self.assertIn("positions = {str(f['facility_id']): facility_coordinates(f) for f in items}", SOURCE)
         self.assertIn("with area_map:", SOURCE)
 
