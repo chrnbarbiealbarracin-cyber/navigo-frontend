@@ -92,6 +92,12 @@ def validate_recommendation_response(response, facility_type, requested_page, pa
             raise APIContractError('Result is outside the requested district')
         if not isinstance(item.get('all_listed_specialties'), list):
             raise APIContractError('Missing registered department list')
+        if item.get('result_group') == 'GENERAL_OUTPATIENT_OPTIONS':
+            if (item.get('recommendation_evidence_level') !=
+                    'GENERAL_OUTPATIENT_CANDIDATE_NOT_SPECIFIC_SERVICE_VERIFIED'
+                    or not isinstance(item.get('general_outpatient_symptom_ids'), list)
+                    or not item['general_outpatient_symptom_ids']):
+                raise APIContractError('Invalid general outpatient result evidence')
     for department in departments:
         if not isinstance(department, dict):
             raise APIContractError('Invalid department record')
@@ -249,6 +255,23 @@ def facility_display_names(facility, zh):
     return (official, english) if zh else (english, official)
 
 
+def is_general_outpatient_option(facility):
+    """Display only backend-identified, NHIA-sourced supplemental outpatient options."""
+    return (
+        facility.get('result_group') == 'GENERAL_OUTPATIENT_OPTIONS'
+        and facility.get('recommendation_evidence_level') ==
+        'GENERAL_OUTPATIENT_CANDIDATE_NOT_SPECIFIC_SERVICE_VERIFIED'
+        and bool(facility.get('general_outpatient_symptom_ids'))
+    )
+
+
+def group_facilities_on_page(items):
+    """Show department matches first, then additional outpatient options on this page."""
+    department_matches = [row for row in items if not is_general_outpatient_option(row)]
+    general_options = [row for row in items if is_general_outpatient_option(row)]
+    return department_matches + general_options
+
+
 def render_result_cards(st, tr, zh, result):
     """Render API records using the original dashboard's card design and paired map."""
     st.markdown('''<style>
@@ -273,13 +296,25 @@ def render_result_cards(st, tr, zh, result):
     </style>''', unsafe_allow_html=True)
     cards, area_map = st.columns([1.15, 1.25], gap='medium')
     items = result.get('items', [])
+    displayed_items = group_facilities_on_page(items)
+    has_general_options = any(is_general_outpatient_option(row) for row in items)
     positions = {str(f['facility_id']): facility_coordinates(f) for f in items}
     focus = st.session_state.get('live_map_focus')
     if focus not in positions or positions.get(focus) is None:
         focus = None
     with cards:
         with st.container(key='live_result_cards'):
-            for index, raw in enumerate(items):
+            previous_section = None
+            for index, raw in enumerate(displayed_items):
+                general_option = is_general_outpatient_option(raw)
+                section = 'general' if general_option else 'department'
+                if has_general_options and section != previous_section:
+                    st.markdown('**' + (
+                        tr('Other general outpatient clinics', '其他一般門診診所')
+                        if general_option else
+                        tr('Department-matched facilities', '科別相符的醫療院所')
+                    ) + '**')
+                previous_section = section
                 fac = card_details(raw)
                 fid = str(fac['facility_id'])
                 number = (result['page'] - 1) * result.get('page_size', 10) + index + 1
@@ -316,7 +351,14 @@ def render_result_cards(st, tr, zh, result):
                     tag_html += '<span class="facility-tag">' + escape(district) + '</span>'
                 # Show matching departments and preview extra registered departments.
                 # The full source-listed set is shown in the expander below.
-                if provider_match:
+                if general_option:
+                    # The API returns a concise bilingual label; no false Family Medicine/ENT tag.
+                    tag = fac.get('general_outpatient_display_label')
+                    if not isinstance(tag, str) or not tag.strip():
+                        tag = tr('General outpatient consultation available', '提供一般門診診療服務')
+                    tag_html += ('<span class="facility-tag facility-tag-extra">'
+                                 + escape(tag) + '</span>')
+                elif provider_match:
                     tag_html += ('<span class="facility-tag facility-tag-match">'
                                  + escape(tr('✓ Advertised service match', '✓ 官網服務相符')) + '</span>')
                 else:
@@ -356,7 +398,7 @@ def render_result_cards(st, tr, zh, result):
                         </div>''', unsafe_allow_html=True)
                         st.caption(tr('Advertised by the provider; not an additional NHIA registration. Confirm current services before visiting.',
                                       '以上為院所自行介紹的服務，不代表新增健保登錄科別；請於就醫前確認實際服務。'))
-                    elif specialties['listed']:
+                    elif specialties['listed'] and not general_option:
                         # Label manual overrides honestly; don't call them official NHIA codes.
                         label = tr('NHIA / DIRECTORY-LISTED DEPARTMENTS', '健保／目錄登錄科別')
                         if fac.get('specialty_evidence_level') == 'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY':
@@ -380,12 +422,29 @@ def render_result_cards(st, tr, zh, result):
                         st.caption(tr('Distance unavailable', '無可用距離'))
                     evidence = match_evidence(fac, result, st.session_state.get('live_catalog', []), zh)
                     if evidence['evidence_available'] and evidence['selected_count'] > 1:
-                        st.caption(tr(
-                            f"Rule-matched symptoms: {evidence['matched_count']} / {evidence['selected_count']} (not confirmation this clinic handles every concern)",
-                            f"規則相符的症狀：{evidence['matched_count']} / {evidence['selected_count']}（不代表本院所能處理所有不適）",
-                        ))
-                    with st.expander(tr('Why this facility? · Listed departments', '為何顯示這間院所？· 登錄科別')):
-                        if provider_match:
+                        if general_option:
+                            st.caption(tr(
+                                f"General outpatient option for {evidence['matched_count']} / {evidence['selected_count']} selected concerns",
+                                f"一般門診選項對應 {evidence['matched_count']} / {evidence['selected_count']} 項所選不適",
+                            ))
+                        else:
+                            st.caption(tr(
+                                f"Rule-matched symptoms: {evidence['matched_count']} / {evidence['selected_count']} (not confirmation this clinic handles every concern)",
+                                f"規則相符的症狀：{evidence['matched_count']} / {evidence['selected_count']}（不代表本院所能處理所有不適）",
+                            ))
+                    with st.expander(
+                        tr('Why this facility? · General outpatient listing',
+                           '為何顯示這間院所？· 一般門診資料')
+                        if general_option else
+                        tr('Why this facility? · Listed departments',
+                           '為何顯示這間院所？· 登錄科別')
+                    ):
+                        if general_option:
+                            st.caption(tr(
+                                'Additional general outpatient listing based on NHIA service records (code 00).',
+                                '依健保一般門診服務資料（代碼 00）提供的額外選項。',
+                            ))
+                        elif provider_match:
                             st.caption(tr('Matched using a source-reviewed, provider-advertised service. This does not guarantee a diagnosis, appointment or doctor availability.',
                                           '依據已查核的院所官網服務項目相符；不代表診斷、可預約或醫師當日看診。'))
                         else:
@@ -419,8 +478,10 @@ def render_result_cards(st, tr, zh, result):
                         if evidence['departments']:
                             st.write(tr('Listed matching department(s): ', '目錄中相符的科別：') + '、'.join(evidence['departments']))
                         if evidence['evidence_available'] and evidence['selected_count']:
-                            st.write(tr('Supported symptom matches: ', '有規則支援的相符症狀：')
-                                     + f"{evidence['matched_count']} / {evidence['selected_count']}")
+                            st.write(tr(
+                                'General outpatient option for: ' if general_option else 'Supported symptom matches: ',
+                                '一般門診選項對應：' if general_option else '有規則支援的相符症狀：',
+                            ) + f"{evidence['matched_count']} / {evidence['selected_count']}")
                             if evidence['matched']:
                                 st.write(tr('Matched: ', '相符：') + '、'.join(evidence['matched']))
                             if evidence['not_matched']:
@@ -429,8 +490,9 @@ def render_result_cards(st, tr, zh, result):
                                               '此院所僅符合部分選項，可能無法處理所有不適。'))
                         else:
                             st.write(tr('Symptom-level match evidence was not supplied by the API.', 'API 未提供逐項症狀的對應依據。'))
-                        st.caption(tr('A rule match describes directory coverage, not a probability, diagnosis, quality rating or appointment availability.',
-                                      '規則相符僅表示目錄中的科別對應，不代表機率、診斷、品質評分或可掛號名額。'))
+                        if not general_option:
+                            st.caption(tr('A rule match describes directory coverage, not a probability, diagnosis, quality rating or appointment availability.',
+                                          '規則相符僅表示目錄中的科別對應，不代表機率、診斷、品質評分或可掛號名額。'))
                     st.caption(tr('Entrance: verified in the supplied record' if entrance_verified(fac) else 'Entrance: not verified in the supplied record',
                                   '入口：所提供紀錄標示已查核' if entrance_verified(fac) else '入口：所提供紀錄未標示已查核'))
                     a, b = st.columns(2)
@@ -454,7 +516,7 @@ def render_result_cards(st, tr, zh, result):
                     else:
                         b.button('📋 ' + tr('Booking unavailable', '未提供掛號連結'), key='live_booking_' + fid, disabled=True, use_container_width=True)
     with area_map:
-        st.markdown('**' + tr('📍 Matching facilities map', '📍 相符院所位置地圖') + '**')
+        st.markdown('**' + tr('📍 Healthcare facilities map', '📍 醫療院所位置地圖') + '**')
         valid = [point for point in positions.values() if point]
         if focus:
             focused = next(f for f in items if str(f['facility_id']) == focus)
@@ -651,8 +713,8 @@ def render_live_recommendations(st, tr, zh, selected):
         }.get(facility_type, tr('facilities', '院所'))
         if result['total']:
             st.caption(tr(
-                f"{result['total']} matching {kind_name} · Page {result['page']} of {result['total_pages']}",
-                f"共 {result['total']} 間相符{kind_name} · 第 {result['page']} / {result['total_pages']} 頁"))
+                f"{result['total']} {kind_name} found · Page {result['page']} of {result['total_pages']}",
+                f"共 {result['total']} 間{kind_name}選項 · 第 {result['page']} / {result['total_pages']} 頁"))
         else:
             st.caption(tr(f"0 matching {kind_name}", f"共 0 間相符{kind_name}"))
         if not result.get('items'):
