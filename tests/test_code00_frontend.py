@@ -24,7 +24,7 @@ class Code00FrontendTests(unittest.TestCase):
             "General outpatient consultation available",
             "提供一般門診診療服務",
             "Nearest-first results",
-            "其他一般門診診所",
+            "依距離由近到遠排列",
             "Get Directions", "Google Maps", "Show on Map",
             "Choose district/area", "No location",
             "expected_district=origin.get('district')",
