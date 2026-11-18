@@ -71,11 +71,29 @@ def visit(browser,kind,viewport,mobile=False):
             district_select=app.get_by_role("combobox",name=re.compile("Select a Kaohsiung district",re.I))
             if district_select.count()==0:
                 district_select=app.get_by_text("Select a Kaohsiung district")
-            district_select.first.click(timeout=20000)
+            select= district_select.first
+            select.click(timeout=20000)
+            time.sleep(1)
+            print("DROPDOWN DIAGNOSTIC",kind,
+                  "options=",app.get_by_role("option").all_text_contents()[:12],
+                  "inputTag=",select.evaluate("(el)=>el.tagName"),
+                  "readonly=",select.get_attribute("readonly"),flush=True)
+            # Streamlit renders long selectbox option lists virtually. Typing into
+            # the combobox filters the list; waiting for an offscreen option
+            # directly can time out even though the dropdown works for users.
+            try:
+                select.fill("Yancheng",timeout=10000)
+            except Exception:
+                select.press("Y",timeout=10000)
+                select.press("a",timeout=10000)
+                select.press("n",timeout=10000)
             time.sleep(1)
             choice=app.get_by_text("Yancheng District",exact=True)
             if choice.count()==0: choice=app.get_by_role("option",name=re.compile("Yancheng",re.I))
-            choice.last.click(timeout=20000)
+            if choice.count()>0:
+                choice.last.click(timeout=12000)
+            else:
+                select.press("Enter",timeout=12000)
             time.sleep(9)
             txt=app.locator("body").inner_text(timeout=20000)
             report(kind+"-yancheng-filter","Yancheng District" in txt and app.locator('[data-testid="stException"]').count()==0,
