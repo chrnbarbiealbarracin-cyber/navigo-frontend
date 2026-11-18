@@ -344,44 +344,9 @@ def render_result_cards(st, tr, zh, result):
                     'other': tr('Other facility', '其他醫療機構'),
                 }.get(facility_kind, tr('Other facility', '其他醫療機構'))
                 tag_html = '<span class="facility-tag">' + escape(kind_label) + '</span>'
-                # A small set of facilities has *reviewed, source-backed* service matches.
-                # For these, avoid showing the NHIA fallback specialty in the card header
-                # as though it explains why the clinic matched. NHIA stays in details.
-                provider_match = (
-                    fac.get('recommendation_evidence_level') == 'PROVIDER_ADVERTISED_SERVICE_MATCH'
-                    and bool(fac.get('provider_matched_symptom_ids'))
-                    and safe_link(fac.get('provider_services_source_url')) is not None
-                )
                 if district:
                     tag_html += '<span class="facility-tag">' + escape(district) + '</span>'
-                # Show matching departments and preview extra registered departments.
-                # The full source-listed set is shown in the expander below.
-                if general_option:
-                    # The API returns a concise bilingual label; no false Family Medicine/ENT tag.
-                    tag = fac.get('general_outpatient_display_label')
-                    if not isinstance(tag, str) or not tag.strip():
-                        tag = tr('General outpatient consultation available', '提供一般門診診療服務')
-                    tag_html += ('<span class="facility-tag facility-tag-extra">'
-                                 + escape(tag) + '</span>')
-                elif provider_match:
-                    tag_html += ('<span class="facility-tag facility-tag-match">'
-                                 + escape(tr('✓ Advertised service match', '✓ 官網服務相符')) + '</span>')
-                else:
-                    shown = specialties['matched'][:2]
-                    tag_html += ''.join(
-                        '<span class="facility-tag facility-tag-match">' + escape(name) + '</span>'
-                        for name in shown
-                    )
-                    remaining = specialties['other'][:2]
-                    tag_html += ''.join(
-                        '<span class="facility-tag facility-tag-extra">' + escape(name) + '</span>'
-                        for name in remaining
-                    )
-                    hidden_count = specialties['count'] - len(shown) - len(remaining)
-                    if hidden_count > 0:
-                        tag_html += '<span class="facility-tag facility-tag-extra">' + escape(
-                            tr(f'+{hidden_count} departments', f'另有 {hidden_count} 科')
-                        ) + '</span>'
+                # Care/service details are shown once in the panel below.
                 registration = safe_link(fac.get('registration_url'))
                 if registration:
                     tag_html += '<span class="facility-tag tag-online">✓ ' + tr('Online booking', '支援網路掛號') + '</span>'
@@ -391,28 +356,47 @@ def render_result_cards(st, tr, zh, result):
                     <div class="facility-badge-num badge-green">{number}</div>
                     <div><div class="facility-name-main">{escape(primary_name)}</div>
                     <div class="facility-name-sub">{escape(secondary_name)}</div>{tag_html}</div></div>''', unsafe_allow_html=True)
+                    # Uniform card: all clinics get one service/department panel.
+                    # Provider-advertised care is shown only with supported evidence.
                     care = verified_provider_care(fac, zh)
+                    manual_override = (
+                        fac.get('specialty_evidence_level') ==
+                        'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY'
+                    )
                     if care:
+                        care_label = tr('MAIN ADVERTISED CARE FOCUS', '院所官網介紹的主要服務方向')
+                        care_name = care['name']
                         care_services = ' · '.join(care['services'])
-                        services_html = ('<div class="facility-care-services">' + escape(care_services) + '</div>'
-                                         if care_services else '')
-                        st.markdown(f'''<div class="facility-care-focus">
-                            <div class="facility-care-label">{escape(tr('MAIN ADVERTISED CARE FOCUS', '院所官網介紹的主要服務方向'))}</div>
-                            <div class="facility-care-title">{escape(care['name'])}</div>
-                            {services_html}
-                        </div>''', unsafe_allow_html=True)
-                        st.caption(tr('Advertised by the provider; not an additional NHIA registration. Confirm current services before visiting.',
-                                      '以上為院所自行介紹的服務，不代表新增健保登錄科別；請於就醫前確認實際服務。'))
-                    elif specialties['listed'] and not general_option:
-                        # Label manual overrides honestly; don't call them official NHIA codes.
-                        label = tr('NHIA / DIRECTORY-LISTED DEPARTMENTS', '健保／目錄登錄科別')
-                        if fac.get('specialty_evidence_level') == 'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY':
-                            label = tr('NAVIGO DIRECTORY CATEGORY (MANUAL OVERRIDE)', 'NAVIGO 目錄分類（人工調整）')
-                        department_names = ' · '.join(specialties['listed'])
-                        st.markdown(f'''<div class="facility-care-focus">
-                            <div class="facility-care-label">{escape(label)}</div>
-                            <div class="facility-care-title">{escape(department_names)}</div>
-                        </div>''', unsafe_allow_html=True)
+                    elif general_option:
+                        care_label = tr('GENERAL OUTPATIENT SERVICE', '一般門診服務')
+                        care_name = tr('General outpatient consultation available', '提供一般門診診療服務')
+                        care_services = ''
+                    elif specialties['listed']:
+                        care_label = (tr('NAVIGO DIRECTORY CATEGORY (MANUAL OVERRIDE)',
+                                         'NAVIGO 目錄分類（人工調整）') if manual_override
+                                      else tr('NHIA / DIRECTORY-LISTED DEPARTMENTS', '健保／目錄登錄科別'))
+                        care_name = ' · '.join(specialties['listed'])
+                        care_services = ''
+                    else:
+                        care_label = tr('LISTED CARE INFORMATION', '登錄醫療服務資訊')
+                        care_name = tr('Department details unavailable', '未提供登錄科別明細')
+                        care_services = ''
+                    services_html = (
+                        '<div class="facility-care-services">' + escape(care_services) + '</div>'
+                        if care_services else ''
+                    )
+                    st.markdown(f'''<div class="facility-care-focus">
+                        <div class="facility-care-label">{escape(care_label)}</div>
+                        <div class="facility-care-title">{escape(care_name)}</div>
+                        {services_html}
+                    </div>''', unsafe_allow_html=True)
+                    if manual_override and not care and not general_option:
+                        official = fac.get('nhia_registered_specialties') or []
+                        official_names = [d.get('name_zh' if zh else 'name_en')
+                                          for d in official if isinstance(d, dict) and
+                                          isinstance(d.get('name_zh' if zh else 'name_en'), str)]
+                        if official_names:
+                            st.caption(tr('NHIA registered: ', '健保登錄：') + ' · '.join(official_names))
                     st.markdown(f'''<div class="facility-meta">📍 {escape(fac['address_zh'])}</div>
                         <div class="facility-meta">☎️ {escape(fac.get('phone') or tr('Phone not provided', '未提供電話'))}</div>''', unsafe_allow_html=True)
                     maps_alias = (fac.get('google_maps_listing_name_zh') or '').strip()
@@ -427,79 +411,10 @@ def render_result_cards(st, tr, zh, result):
                         st.caption(tr('Distance unavailable', '無可用距離'))
                     evidence = match_evidence(fac, result, st.session_state.get('live_catalog', []), zh)
                     if evidence['evidence_available'] and evidence['selected_count'] > 1:
-                        if general_option:
-                            st.caption(tr(
-                                f"General outpatient option for {evidence['matched_count']} / {evidence['selected_count']} selected concerns",
-                                f"一般門診選項對應 {evidence['matched_count']} / {evidence['selected_count']} 項所選不適",
-                            ))
-                        else:
-                            st.caption(tr(
-                                f"Rule-matched symptoms: {evidence['matched_count']} / {evidence['selected_count']} (not confirmation this clinic handles every concern)",
-                                f"規則相符的症狀：{evidence['matched_count']} / {evidence['selected_count']}（不代表本院所能處理所有不適）",
-                            ))
-                    with st.expander(
-                        tr('Why this facility? · General outpatient listing',
-                           '為何顯示這間院所？· 一般門診資料')
-                        if general_option else
-                        tr('Why this facility? · Listed departments',
-                           '為何顯示這間院所？· 登錄科別')
-                    ):
-                        if general_option:
-                            st.caption(tr(
-                                'Additional general outpatient listing based on NHIA service records (code 00).',
-                                '依健保一般門診服務資料（代碼 00）提供的額外選項。',
-                            ))
-                        elif provider_match:
-                            st.caption(tr('Matched using a source-reviewed, provider-advertised service. This does not guarantee a diagnosis, appointment or doctor availability.',
-                                          '依據已查核的院所官網服務項目相符；不代表診斷、可預約或醫師當日看診。'))
-                        else:
-                            st.caption(tr('Directory-based department match; the specific advertised service for this symptom has not been independently verified.',
-                                          '依照登錄科別目錄對應；尚未獨立確認院所目前是否提供對應症狀的服務。'))
-                        if care:
-                            st.caption(tr('Source for clinic-advertised care: ', '院所自行公布的服務資訊來源：') + care['source_url'])
-                        if (fac.get('specialty_evidence_level') ==
-                                'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY'):
-                            official_specialties = fac.get('nhia_registered_specialties') or []
-                            official_names = [d.get('name_zh' if zh else 'name_en') for d in official_specialties
-                                              if isinstance(d, dict) and isinstance(d.get('name_zh' if zh else 'name_en'), str)]
-                            if official_names:
-                                st.write(tr('NHIA-registered department(s): ', '健保登錄科別：')
-                                         + '、'.join(official_names))
-                        if specialties['listed']:
-                            department_label = tr('All directory-listed departments: ', '目錄登錄的全部科別：')
-                            if fac.get('specialty_evidence_level') == 'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY':
-                                department_label = tr('All Navigo directory categories (manual override): ', 'NAVIGO 目錄分類（人工調整）：')
-                            st.write(department_label
-                                     + '、'.join(specialties['listed']))
-                        else:
-                            st.caption(tr('Registered department details are unavailable.', '目前未提供登錄科別明細。'))
-                        st.caption(tr('Listed departments may not reflect current consultations or advertised services. Please confirm before visiting.',
-                                      '登錄科別不一定代表目前門診或廣告服務，前往前請先確認。'))
-                        if fac.get('specialty_evidence_level') == 'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY':
-                            st.warning(tr(
-                                'This facility has a Navigo-specific category override that differs from its registered department. Verify its available services before visiting.',
-                                '此院所的 Navigo 分類與官方登錄科別不同，請先確認實際提供的服務。'
-                            ))
-                        if evidence['departments']:
-                            st.write(tr('Listed matching department(s): ', '目錄中相符的科別：') + '、'.join(evidence['departments']))
-                        if evidence['evidence_available'] and evidence['selected_count']:
-                            st.write(tr(
-                                'General outpatient option for: ' if general_option else 'Supported symptom matches: ',
-                                '一般門診選項對應：' if general_option else '有規則支援的相符症狀：',
-                            ) + f"{evidence['matched_count']} / {evidence['selected_count']}")
-                            if evidence['matched']:
-                                st.write(tr('Matched: ', '相符：') + '、'.join(evidence['matched']))
-                            if evidence['not_matched']:
-                                st.write(tr('No matching rule at this facility for: ', '此院所未符合下列症狀的規則：') + '、'.join(evidence['not_matched']))
-                                st.caption(tr('This facility matches part of your selection; it may not cover every concern.',
-                                              '此院所僅符合部分選項，可能無法處理所有不適。'))
-                        else:
-                            st.write(tr('Symptom-level match evidence was not supplied by the API.', 'API 未提供逐項症狀的對應依據。'))
-                        if not general_option:
-                            st.caption(tr('A rule match describes directory coverage, not a probability, diagnosis, quality rating or appointment availability.',
-                                          '規則相符僅表示目錄中的科別對應，不代表機率、診斷、品質評分或可掛號名額。'))
-                    st.caption(tr('Entrance: verified in the supplied record' if entrance_verified(fac) else 'Entrance: not verified in the supplied record',
-                                  '入口：所提供紀錄標示已查核' if entrance_verified(fac) else '入口：所提供紀錄未標示已查核'))
+                        st.caption(tr(
+                            f"Matched concerns: {evidence['matched_count']} / {evidence['selected_count']}",
+                            f"對應不適：{evidence['matched_count']} / {evidence['selected_count']}",
+                        ))
                     a, b = st.columns(2)
                     destination = (fac.get('name_zh') or '') + ' ' + fac['address_zh']
                     directions = 'https://www.google.com/maps/dir/?' + urlencode({'api':'1', 'destination':destination})
