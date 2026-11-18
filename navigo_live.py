@@ -266,10 +266,13 @@ def is_general_outpatient_option(facility):
 
 
 def group_facilities_on_page(items):
-    """Show department matches first, then additional outpatient options on this page."""
-    department_matches = [row for row in items if not is_general_outpatient_option(row)]
-    general_options = [row for row in items if is_general_outpatient_option(row)]
-    return department_matches + general_options
+    """Keep the API's ranked order across department and Code-00 candidates.
+
+    Keep this helper name for compatibility. The backend already sorts by
+    distance when an origin is supplied, otherwise by symptom coverage.
+    Regrouping here silently corrupts the displayed order and ranking numbers.
+    """
+    return list(items)
 
 
 def render_result_cards(st, tr, zh, result):
@@ -304,17 +307,19 @@ def render_result_cards(st, tr, zh, result):
         focus = None
     with cards:
         with st.container(key='live_result_cards'):
-            previous_section = None
+            if has_general_options:
+                if result.get('distance_ranking_enabled'):
+                    st.caption(tr(
+                        'Nearest-first results · General outpatient options are labeled on their cards.',
+                        '依距離由近到遠排列；一般門診選項會在各院所卡片中標示。'
+                    ))
+                else:
+                    st.caption(tr(
+                        'Results follow symptom-coverage ranking · General outpatient options are labeled on their cards.',
+                        '依症狀符合數排序；一般門診選項會在各院所卡片中標示。'
+                    ))
             for index, raw in enumerate(displayed_items):
                 general_option = is_general_outpatient_option(raw)
-                section = 'general' if general_option else 'department'
-                if has_general_options and section != previous_section:
-                    st.markdown('**' + (
-                        tr('Other general outpatient clinics', '其他一般門診診所')
-                        if general_option else
-                        tr('Department-matched facilities', '科別相符的醫療院所')
-                    ) + '**')
-                previous_section = section
                 fac = card_details(raw)
                 fid = str(fac['facility_id'])
                 number = (result['page'] - 1) * result.get('page_size', 10) + index + 1
