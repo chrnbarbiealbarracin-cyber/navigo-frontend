@@ -102,7 +102,7 @@ class APIPresentationContractTests(unittest.TestCase):
         with self.assertRaises(RUNTIME["APIContractError"]):
             self.validate(data)
 
-    def test_preserve_grouping_on_api_page_without_duplication(self):
+    def test_preserve_api_nearest_first_ranking_without_regrouping(self):
         data = response()
         special = {
             **data["items"][0],
@@ -115,7 +115,7 @@ class APIPresentationContractTests(unittest.TestCase):
         }
         cards = RUNTIME["group_facilities_on_page"]([data["items"][0], special])
         self.assertEqual([x["facility_id"] for x in cards],
-                         ["3502010111", "3502010365"])
+                         ["3502010365", "3502010111"])
 
 
 if __name__ == "__main__":
