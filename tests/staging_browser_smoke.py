@@ -95,7 +95,13 @@ def visit(browser,kind,viewport,mobile=False):
             else:
                 select.press("Enter",timeout=12000)
             time.sleep(9)
-            txt=app.locator("body").inner_text(timeout=20000)
+            try:
+                txt=app.locator("body").inner_text(timeout=20000)
+            except Exception:
+                # Streamlit reruns may replace the embedded iframe after a
+                # selector change. Recover the active frame before assertions.
+                app=app_frame(page)
+                txt=app.locator("body").inner_text(timeout=20000)
             report(kind+"-yancheng-filter","Yancheng District" in txt and app.locator('[data-testid="stException"]').count()==0,
                    f"Yancheng chosen; page_text_tail={txt[-900:]!r}")
             page.screenshot(path=str(OUT/(kind+"-yancheng-results.png")),full_page=True,timeout=30000)
