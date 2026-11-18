@@ -101,10 +101,20 @@ def visit(browser,kind,viewport,mobile=False):
             page.screenshot(path=str(OUT/(kind+"-yancheng-results.png")),full_page=True,timeout=30000)
             label_en="General outpatient consultation available"
             label_zh="提供一般門診診療服務"
-            section="Other general outpatient clinics"
-            matches={k:k in txt for k in (label_en,label_zh,section,"Get Directions","Google Maps")}
-            report(kind+"-code00-visible",matches[label_en] and matches[section],
+            expected_rank_caption="Nearest-first results"
+            matches={k:k in txt for k in (
+                label_en,label_zh,expected_rank_caption,"Get Directions","Google Maps"
+            )}
+            report(kind+"-code00-visible",
+                   matches[label_en] and matches[expected_rank_caption]
+                   and matches["Get Directions"] and matches["Google Maps"],
                    f"Markers={matches}; labels in rendered page body")
+            # Distances may be missing for some facilities. Compare only those
+            # with actual distance values; backend puts unrankeable facilities last.
+            known=[float(x) for x in re.findall(r"Approx\. ([0-9]+(?:\.[0-9]+)?) km",txt)]
+            sorted_correct=all(known[i]<=known[i+1] for i in range(len(known)-1))
+            report(kind+"-distance-order",sorted_correct and len(known)>=2,
+                   f"Visible distance sequence (km): {known[:12]}")
         except Exception as exc:
             report(kind+"-district-code00",False,repr(exc))
             try:page.screenshot(path=str(OUT/(kind+"-district-error.png")),full_page=True,timeout=20000)
