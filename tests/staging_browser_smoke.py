@@ -1,0 +1,112 @@
+"""Actual staged Streamlit UI smoke: no production writes, no GPS, no personal data."""
+import json
+import re
+import time
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+URL = "https://navigo-trial.streamlit.app/"
+OUT = Path("staging-browser-evidence")
+OUT.mkdir(exist_ok=True)
+RESULTS = []
+
+def report(name, passed, detail):
+    RESULTS.append({"check":name,"passed":bool(passed),"detail":str(detail)[:500]})
+    print(f"{'PASS' if passed else 'FAIL'} {name}: {detail}",flush=True)
+
+def app_frame(page):
+    for n in range(25):
+        for frame in page.frames:
+            try:
+                txt=frame.locator("body").inner_text(timeout=1500)
+                if "Find the right care." in txt and "How do you feel?" in txt:
+                    print("STAGING FRAME",frame.url,flush=True)
+                    return frame
+            except Exception:
+                pass
+        if n%5==0:
+            print("Staging waiting for app frames",[(f.url[:140]) for f in page.frames],flush=True)
+        time.sleep(2)
+    raise RuntimeError("Staging Streamlit content frame not found. URLs: "+str([f.url for f in page.frames])[:500])
+
+def visit(browser,kind,viewport,mobile=False):
+    context=browser.new_context(viewport=viewport,is_mobile=mobile,has_touch=mobile,locale="en-US")
+    page=context.new_page()
+    app=None
+    try:
+        resp=page.goto(URL,wait_until="domcontentloaded",timeout=90000)
+        app=app_frame(page)
+        txt=app.locator("body").inner_text(timeout=16000)
+        report(kind+"-homepage",("Find the right care." in txt and "Symptom timeline" in txt and app.locator('[data-testid="stException"]').count()==0),f"HTTP {resp.status if resp else 'none'}, text length={len(txt)}")
+        page.screenshot(path=str(OUT/(kind+"-homepage.png")),full_page=True,timeout=30000)
+
+        try:
+            search=app.get_by_placeholder(re.compile(r"Try cough",re.I))
+            search.first.fill("fever",timeout=20000)
+            search.first.press("Enter",timeout=20000)
+            fever=app.get_by_role("button",name=re.compile(r"^Fever$",re.I))
+            fever.first.wait_for(state="visible",timeout=20000)
+            fever.first.click(timeout=20000)
+            report(kind+"-select-fever",True,"Fever picked in symptom selector")
+        except Exception as exc:
+            report(kind+"-select-fever",False,repr(exc))
+            raise
+
+        nav=app.get_by_role("button",name=re.compile(r"Find Healthcare",re.I))
+        if nav.count()==0:nav=app.get_by_text("Find Healthcare",exact=True)
+        nav.last.click(timeout=25000)
+        app.wait_for_function("() => document.body && document.body.innerText.includes('Healthcare matching how you feel')",timeout=65000)
+        time.sleep(6)
+        txt=app.locator("body").inner_text(timeout=20000)
+        report(kind+"-healthcare-view",
+               "Type of healthcare facility" in txt and "Find nearby care" in txt,
+               f"Healthcare opened. visible text={txt[-1100:]!r}")
+        page.screenshot(path=str(OUT/(kind+"-healthcare-initial.png")),full_page=True,timeout=30000)
+
+        try:
+            area=app.get_by_text("Choose district/area",exact=True)
+            area.first.click(timeout=20000)
+            time.sleep(3)
+            district_select=app.get_by_role("combobox",name=re.compile("Select a Kaohsiung district",re.I))
+            if district_select.count()==0:
+                district_select=app.get_by_text("Select a Kaohsiung district")
+            district_select.first.click(timeout=20000)
+            time.sleep(1)
+            choice=app.get_by_text("Yancheng District",exact=True)
+            if choice.count()==0: choice=app.get_by_role("option",name=re.compile("Yancheng",re.I))
+            choice.last.click(timeout=20000)
+            time.sleep(9)
+            txt=app.locator("body").inner_text(timeout=20000)
+            report(kind+"-yancheng-filter","Yancheng District" in txt and app.locator('[data-testid="stException"]').count()==0,
+                   f"Yancheng chosen; page_text_tail={txt[-900:]!r}")
+            page.screenshot(path=str(OUT/(kind+"-yancheng-results.png")),full_page=True,timeout=30000)
+            label_en="General outpatient consultation available"
+            label_zh="提供一般門診診療服務"
+            section="Other general outpatient clinics"
+            matches={k:k in txt for k in (label_en,label_zh,section,"Get Directions","Google Maps")}
+            report(kind+"-code00-visible",matches[label_en] and matches[section],
+                   f"Markers={matches}; labels in rendered page body")
+        except Exception as exc:
+            report(kind+"-district-code00",False,repr(exc))
+            try:page.screenshot(path=str(OUT/(kind+"-district-error.png")),full_page=True,timeout=20000)
+            except Exception:pass
+    except Exception as exc:
+        report(kind+"-browser-exception",False,repr(exc))
+        try:page.screenshot(path=str(OUT/(kind+"-error.png")),full_page=True,timeout=15000)
+        except Exception:pass
+    finally:
+        context.close()
+
+def main():
+    with sync_playwright() as p:
+        browser=p.chromium.launch(headless=True,args=["--no-sandbox"])
+        try:
+            visit(browser,"desktop",{"width":1366,"height":850})
+            visit(browser,"mobile",{"width":390,"height":844},True)
+        finally:browser.close()
+    (OUT/"report.json").write_text(json.dumps(RESULTS,indent=2,ensure_ascii=False),encoding="utf-8")
+    fails=[r["check"] for r in RESULTS if not r["passed"]]
+    print(f"STAGING BROWSER SUMMARY: {len(RESULTS)-len(fails)}/{len(RESULTS)}; failed={fails}",flush=True)
+    if fails:raise SystemExit(1)
+
+if __name__=="__main__":main()
