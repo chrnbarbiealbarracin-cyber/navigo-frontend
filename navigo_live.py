@@ -549,7 +549,8 @@ def render_live_recommendations(st, tr, zh, selected):
                 'You do not need to know your coordinates. Your browser asks permission only when you press Use my current location. '
                 'You can still search normally without sharing a location.',
                 '您不需要知道自己的經緯度。只有按下「使用目前位置」才會要求定位權限；不分享位置也可以正常搜尋。'))
-            remember = saved_widget(st, 'live_location_mode', 'gps')
+            # Location is opt-in. No option is selected when a session begins.
+            remember = saved_widget(st, 'live_location_mode', None)
             location_mode_labels = {
                 'gps': tr('My location', '我的位置'),
                 'area': tr('Choose district/area', '行政區／地標'),
@@ -558,6 +559,7 @@ def render_live_recommendations(st, tr, zh, selected):
             mode = st.radio(
                 tr('Distance search location', '距離搜尋位置'),
                 options=('gps', 'area', 'off'),
+                index=None,
                 format_func=lambda value: location_mode_labels[value],
                 key='live_location_mode', on_change=remember, horizontal=True,
             )
@@ -595,9 +597,12 @@ def render_live_recommendations(st, tr, zh, selected):
                                   '按上方按鈕要求定位權限，或選擇「行政區／地標」。'))
             elif mode == 'area':
                 origin = render_manual_area_selection(st, tr, zh)
-            else:
+            elif mode == 'off':
                 st.caption(tr('Normal symptom-based facility results without distance ranking.',
                               '依症狀顯示相符院所，不進行距離排序。'))
+            else:
+                st.caption(tr('Choose a location option above if you want distance ranking. No location choice is selected by default.',
+                              '如需依距離排序，請自行選擇上方的定位方式；預設不選取任何選項。'))
         signature = (tuple(chosen), facility_type, mode, tuple(sorted(origin.items())))
         if st.session_state.get('live_signature') != signature:
             st.session_state.pop('live_response', None)
