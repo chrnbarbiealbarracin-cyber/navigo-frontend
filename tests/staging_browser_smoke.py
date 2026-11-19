@@ -90,7 +90,8 @@ def visit(browser,kind,viewport,mobile=False):
             )
             time.sleep(1.5)
             position=app.evaluate("""() => {
-                const anchor=document.getElementById('navigo-results-page-top');
+                const anchor=document.getElementById('navigo-results-page-top')
+                    || document.querySelector('.st-key-live_result_cards');
                 return anchor ? Math.round(anchor.getBoundingClientRect().top) : null;
             }""")
             visible=isinstance(position,(int,float)) and 0<=position<=350
@@ -106,7 +107,8 @@ def visit(browser,kind,viewport,mobile=False):
             )
             time.sleep(1.5)
             position=app.evaluate("""() => {
-                const anchor=document.getElementById('navigo-results-page-top');
+                const anchor=document.getElementById('navigo-results-page-top')
+                    || document.querySelector('.st-key-live_result_cards');
                 return anchor ? Math.round(anchor.getBoundingClientRect().top) : null;
             }""")
             visible=isinstance(position,(int,float)) and 0<=position<=350
