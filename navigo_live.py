@@ -664,10 +664,12 @@ def render_live_recommendations(st, tr, zh, selected):
             page_number = int(result['page'])
             st.html(f"""<script>
                 (() => {{
-                    const target = document.getElementById('navigo-results-page-top');
+                    const target = document.getElementById('navigo-results-page-top')
+                        || document.querySelector('.st-key-live_result_cards');
                     if (!target) return;
+                    target.style.scrollMarginTop = '110px';
                     const jump = () => target.scrollIntoView({{
-                        behavior: 'instant', block: 'start'
+                        behavior: 'auto', block: 'start'
                     }});
                     requestAnimationFrame(() => requestAnimationFrame(jump));
                     setTimeout(jump, 120);
