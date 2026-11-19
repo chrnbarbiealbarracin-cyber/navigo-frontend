@@ -644,7 +644,10 @@ def render_live_recommendations(st, tr, zh, selected):
         # Anchor is next to the page count, above the first facility card.
         # Using a DOM anchor keeps users at the results rather than the
         # bottom pagination controls after a Next/Previous click.
-        st.html('<div id="navigo-results-page-top" style="height:0;scroll-margin-top:110px"></div>')
+        # Markdown creates an ordinary DOM anchor in the current Streamlit app,
+        # which the browser-side scroll helper can reliably locate.
+        st.markdown('<div id="navigo-results-page-top" style="height:0;scroll-margin-top:110px"></div>',
+                    unsafe_allow_html=True)
         if result['total']:
             st.caption(tr(
                 f"{result['total']} {kind_name} found · Page {result['page']} of {result['total_pages']}",
