@@ -89,14 +89,21 @@ def visit(browser,kind,viewport,mobile=False):
                 timeout=55000,
             )
             time.sleep(1.5)
-            position=app.evaluate("""() => {
+            details=app.evaluate("""() => {
                 const anchor=document.getElementById('navigo-results-page-top')
                     || document.querySelector('.st-key-live_result_cards');
-                return anchor ? Math.round(anchor.getBoundingClientRect().top) : null;
+                const marker=document.getElementById('navigo-pagination-scroll-trigger');
+                return {
+                    position: anchor ? Math.round(anchor.getBoundingClientRect().top) : null,
+                    scroll_trigger: marker ? {...marker.dataset} : null,
+                    scroll_root: document.querySelector('[data-testid="stMain"]')?.scrollTop,
+                    scroll_doc: document.scrollingElement?.scrollTop
+                };
             }""")
+            position=details["position"]
             visible=isinstance(position,(int,float)) and 0<=position<=350
             report(kind+"-next-scroll-to-results",visible,
-                   f"Page 2 anchor viewport position={position}; expected within 0-350 px")
+                   f"Page 2 scroll state={details}; expected 0-350px")
             page.screenshot(path=str(OUT/(kind+"-pagination-next.png")),
                             full_page=True,timeout=25000)
             prev_button=app.get_by_role("button",name="Previous",exact=True)
@@ -106,14 +113,21 @@ def visit(browser,kind,viewport,mobile=False):
                 timeout=55000,
             )
             time.sleep(1.5)
-            position=app.evaluate("""() => {
+            details=app.evaluate("""() => {
                 const anchor=document.getElementById('navigo-results-page-top')
                     || document.querySelector('.st-key-live_result_cards');
-                return anchor ? Math.round(anchor.getBoundingClientRect().top) : null;
+                const marker=document.getElementById('navigo-pagination-scroll-trigger');
+                return {
+                    position: anchor ? Math.round(anchor.getBoundingClientRect().top) : null,
+                    scroll_trigger: marker ? {...marker.dataset} : null,
+                    scroll_root: document.querySelector('[data-testid="stMain"]')?.scrollTop,
+                    scroll_doc: document.scrollingElement?.scrollTop
+                };
             }""")
+            position=details["position"]
             visible=isinstance(position,(int,float)) and 0<=position<=350
             report(kind+"-previous-scroll-to-results",visible,
-                   f"Page 1 anchor viewport position={position}; expected within 0-350 px")
+                   f"Page 1 scroll state={details}; expected 0-350px")
         except Exception as exc:
             report(kind+"-pagination-scroll",False,repr(exc))
             try:
