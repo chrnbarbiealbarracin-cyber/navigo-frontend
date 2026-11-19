@@ -78,6 +78,48 @@ def visit(browser,kind,viewport,mobile=False):
             report(kind+"-location-opt-in-default", False, repr(exc))
 
         try:
+            # The list has many pages for Fever in All facilities. Scroll to
+            # the bottom Next control, then ensure page 2 scrolls back near the
+            # heading / first clinic, not the pagination control at the bottom.
+            next_button=app.get_by_role("button",name="Next",exact=True)
+            next_button.last.scroll_into_view_if_needed(timeout=25000)
+            next_button.last.click(timeout=25000)
+            app.wait_for_function(
+                "() => document.body && /Page 2 of [0-9]+/.test(document.body.innerText)",
+                timeout=55000,
+            )
+            time.sleep(1.5)
+            position=app.evaluate("""() => {
+                const anchor=document.getElementById('navigo-results-page-top');
+                return anchor ? Math.round(anchor.getBoundingClientRect().top) : null;
+            }""")
+            visible=isinstance(position,(int,float)) and 0<=position<=350
+            report(kind+"-next-scroll-to-results",visible,
+                   f"Page 2 anchor viewport position={position}; expected within 0-350 px")
+            page.screenshot(path=str(OUT/(kind+"-pagination-next.png")),
+                            full_page=True,timeout=25000)
+            prev_button=app.get_by_role("button",name="Previous",exact=True)
+            prev_button.last.click(timeout=25000)
+            app.wait_for_function(
+                "() => document.body && /Page 1 of [0-9]+/.test(document.body.innerText)",
+                timeout=55000,
+            )
+            time.sleep(1.5)
+            position=app.evaluate("""() => {
+                const anchor=document.getElementById('navigo-results-page-top');
+                return anchor ? Math.round(anchor.getBoundingClientRect().top) : null;
+            }""")
+            visible=isinstance(position,(int,float)) and 0<=position<=350
+            report(kind+"-previous-scroll-to-results",visible,
+                   f"Page 1 anchor viewport position={position}; expected within 0-350 px")
+        except Exception as exc:
+            report(kind+"-pagination-scroll",False,repr(exc))
+            try:
+                page.screenshot(path=str(OUT/(kind+"-pagination-error.png")),
+                                full_page=True,timeout=5000)
+            except Exception:pass
+
+        try:
             area=app.get_by_text("Choose district/area",exact=True)
             area.first.click(timeout=20000)
             time.sleep(3)
