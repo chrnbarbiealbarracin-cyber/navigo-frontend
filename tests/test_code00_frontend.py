@@ -56,6 +56,39 @@ class Code00FrontendTests(unittest.TestCase):
         self.assertIn("Get Directions", card_source)
         self.assertIn("Google Maps", card_source)
 
+    def test_location_radio_starts_unselected_without_requesting_gps(self):
+        """A fresh session must require the user to opt into GPS or an area."""
+        import ast
+        tree = ast.parse(SOURCE)
+        render = next(node for node in tree.body
+                      if isinstance(node, ast.FunctionDef)
+                      and node.name == "render_live_recommendations")
+        calls = [node for node in ast.walk(render) if isinstance(node, ast.Call)]
+        defaults = [node for node in calls
+                    if isinstance(node.func, ast.Name)
+                    and node.func.id == "saved_widget"
+                    and len(node.args) >= 3
+                    and isinstance(node.args[1], ast.Constant)
+                    and node.args[1].value == "live_location_mode"]
+        self.assertEqual(len(defaults), 1)
+        self.assertIsNone(defaults[0].args[2].value)
+        location_radio = [node for node in calls
+                          if isinstance(node.func, ast.Attribute)
+                          and node.func.attr == "radio"
+                          and any(kw.arg == "key" and isinstance(kw.value, ast.Constant)
+                                  and kw.value.value == "live_location_mode"
+                                  for kw in node.keywords)]
+        self.assertEqual(len(location_radio), 1)
+        self.assertTrue(any(kw.arg == "index" and isinstance(kw.value, ast.Constant)
+                            and kw.value.value is None for kw in location_radio[0].keywords))
+        # browser_gps is invoked only under explicit mode == 'gps'.
+        source_section = SOURCE.split("            if mode == 'gps':", 1)[1].split(
+            "            elif mode == 'area':", 1
+        )[0]
+        self.assertIn("gps = browser_gps(zh)", source_section)
+        self.assertIn("elif mode == 'off':", SOURCE)
+        self.assertIn("No location choice is selected by default.", SOURCE)
+
     def test_backend_order_preserved_even_when_code00_is_closer(self):
         tree = ast.parse(SOURCE)
         selected = [
