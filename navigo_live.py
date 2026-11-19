@@ -296,6 +296,29 @@ def render_result_cards(st, tr, zh, result):
     .st-key-live_result_cards .facility-care-services {font-size:.85rem;color:#40576b;
         margin-top:.25rem;line-height:1.55;}
     .st-key-live_result_cards a[data-testid="stLinkButton"] {width:100%;}
+    /* Keep the results map in view while desktop users scroll clinic cards.
+       The keyed descendant identifies ONLY the results-map column. */
+    @media (min-width: 900px) {
+        div[data-testid="stColumn"]:has(.st-key-live_sticky_map) {
+            position: -webkit-sticky !important;
+            position: sticky !important;
+            top: 8.5rem !important;
+            align-self: flex-start !important;
+            height: fit-content !important;
+            z-index: 2;
+        }
+        .st-key-live_sticky_map {
+            max-width: 100%;
+        }
+    }
+    /* Let mobile users scroll normally; do not cover clinic cards. */
+    @media (max-width: 899px) {
+        div[data-testid="stColumn"]:has(.st-key-live_sticky_map) {
+            position: static !important;
+            top: auto !important;
+            z-index: auto !important;
+        }
+    }
     </style>''', unsafe_allow_html=True)
     cards, area_map = st.columns([1.15, 1.25], gap='medium')
     items = result.get('items', [])
@@ -440,18 +463,18 @@ def render_result_cards(st, tr, zh, result):
                         b.link_button('📋 ' + tr('Registration', '線上掛號'), registration, use_container_width=True)
                     else:
                         b.button('📋 ' + tr('Booking unavailable', '未提供掛號連結'), key='live_booking_' + fid, disabled=True, use_container_width=True)
-    with area_map:
+    with area_map.container(key='live_sticky_map'):
         st.markdown('**' + tr('📍 Healthcare facilities map', '📍 醫療院所位置地圖') + '**')
         valid = [point for point in positions.values() if point]
         if focus:
             focused = next(f for f in items if str(f['facility_id']) == focus)
             st.caption(facility_display_names(focused, zh)[0])
-            st.map([positions[focus]], zoom=16, size=6, use_container_width=True)
+            st.map([positions[focus]], zoom=16, size=6, height=420, use_container_width=True)
             if st.button(tr('Show all results on this page', '顯示本頁所有院所'), key='live_map_reset'):
                 st.session_state.live_map_focus = None
                 st.rerun()
         elif valid:
-            st.map(valid, use_container_width=True)
+            st.map(valid, height=420, use_container_width=True)
         else:
             st.info(tr('No approved building coordinates on this page.', '本頁院所沒有通過檢核的建物座標。'))
         st.caption(tr('Map shows this result page only. Markers represent building-address candidates, not verified entrances.',
