@@ -180,7 +180,7 @@ class Code00FrontendTests(unittest.TestCase):
         self.assertIn("raise APIContractError('Invalid general outpatient result evidence')", SOURCE)
         self.assertIn("GENERAL OUTPATIENT SERVICE", SOURCE)
         self.assertIn("positions = {str(f['facility_id']): facility_coordinates(f) for f in items}", SOURCE)
-        self.assertIn("with area_map:", SOURCE)
+        self.assertIn("with area_map.container(key='live_sticky_map'):", SOURCE)
 
 
 if __name__ == "__main__":
