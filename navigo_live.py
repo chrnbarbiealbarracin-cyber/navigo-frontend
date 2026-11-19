@@ -641,6 +641,10 @@ def render_live_recommendations(st, tr, zh, selected):
             'hospital': tr('hospitals', '醫院'),
             'clinic': tr('clinics', '診所'),
         }.get(facility_type, tr('facilities', '院所'))
+        # Anchor is next to the page count, above the first facility card.
+        # Using a DOM anchor keeps users at the results rather than the
+        # bottom pagination controls after a Next/Previous click.
+        st.html('<div id="navigo-results-page-top" style="height:0;scroll-margin-top:110px"></div>')
         if result['total']:
             st.caption(tr(
                 f"{result['total']} {kind_name} found · Page {result['page']} of {result['total_pages']}",
@@ -650,10 +654,33 @@ def render_live_recommendations(st, tr, zh, selected):
         if not result.get('items'):
             st.info(tr('No facilities match the current filters. Clear the name/address filter or try All facilities. Keep your reported symptoms accurate; the communication card remains available.', '目前篩選條件沒有相符院所。可清除名稱／地址篩選或選擇全部院所。請保留真實症狀，溝通小卡仍可使用。'))
         render_result_cards(st, tr, zh, result)
+        if st.session_state.pop('live_scroll_after_pagination', False):
+            # Streamlit preserves scroll position across reruns by default.
+            # Run a small, static browser-side scroll only after a successful
+            # pagination change, never on an ordinary input rerun.
+            page_number = int(result['page'])
+            st.html(f"""<script>
+                (() => {{
+                    const target = document.getElementById('navigo-results-page-top');
+                    if (!target) return;
+                    const jump = () => target.scrollIntoView({{
+                        behavior: 'instant', block: 'start'
+                    }});
+                    requestAnimationFrame(() => requestAnimationFrame(jump));
+                    setTimeout(jump, 120);
+                }})();
+                // Results page {page_number}
+                </script>""", unsafe_allow_javascript=True)
         before, after = st.columns(2)
         if before.button(tr('Previous', '上一頁'), disabled=result['page'] <= 1, key='live_prev'):
-            fetch_page(result['page'] - 1)
+            requested_page = result['page'] - 1
+            fetch_page(requested_page)
+            if st.session_state.get('live_response', {}).get('page') == requested_page:
+                st.session_state['live_scroll_after_pagination'] = True
             st.rerun()
         if after.button(tr('Next', '下一頁'), disabled=result['page'] >= result['total_pages'], key='live_next'):
-            fetch_page(result['page'] + 1)
+            requested_page = result['page'] + 1
+            fetch_page(requested_page)
+            if st.session_state.get('live_response', {}).get('page') == requested_page:
+                st.session_state['live_scroll_after_pagination'] = True
             st.rerun()
