@@ -89,6 +89,21 @@ class Code00FrontendTests(unittest.TestCase):
         self.assertIn("elif mode == 'off':", SOURCE)
         self.assertIn("No location choice is selected by default.", SOURCE)
 
+    def test_next_previous_scroll_to_results_only_after_success(self):
+        """Page changes should reset the view, ordinary reruns must not."""
+        live_code = SOURCE.split("def render_live_recommendations(", 1)[1]
+        self.assertIn("navigo-results-page-top", live_code)
+        self.assertIn("scrollIntoView(", live_code)
+        self.assertIn("unsafe_allow_javascript=True", live_code)
+        self.assertIn("st.session_state.pop('live_scroll_after_pagination', False)", live_code)
+        self.assertIn("if st.session_state.get('live_response', {}).get('page') == requested_page:", live_code)
+        self.assertEqual(live_code.count("st.session_state['live_scroll_after_pagination'] = True"), 2)
+        self.assertIn("fetch_page(requested_page)", live_code)
+        self.assertIn("key='live_next'", live_code)
+        self.assertIn("key='live_prev'", live_code)
+        # The same browser-side anchor is used for both forward and backward.
+        self.assertEqual(live_code.count("navigo-results-page-top"), 2)
+
     def test_backend_order_preserved_even_when_code00_is_closer(self):
         tree = ast.parse(SOURCE)
         selected = [
