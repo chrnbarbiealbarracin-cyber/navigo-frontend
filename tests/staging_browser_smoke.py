@@ -65,6 +65,19 @@ def visit(browser,kind,viewport,mobile=False):
         page.screenshot(path=str(OUT/(kind+"-healthcare-initial.png")),full_page=True,timeout=30000)
 
         try:
+            # Location is opt-in. All three radio controls must begin unchecked.
+            options = ("My location", "Choose district/area", "No location")
+            radios = [app.get_by_role("radio", name=label, exact=True) for label in options]
+            states = {label: control.first.is_checked() if control.count() else None
+                      for label, control in zip(options, radios)}
+            fresh_default = all(value is False for value in states.values())
+            no_gps_banner = "Approximate location enabled for distance ranking." not in txt
+            report(kind+"-location-opt-in-default", fresh_default and no_gps_banner,
+                   f"Fresh session radio state={states}; no auto-location banner={no_gps_banner}")
+        except Exception as exc:
+            report(kind+"-location-opt-in-default", False, repr(exc))
+
+        try:
             area=app.get_by_text("Choose district/area",exact=True)
             area.first.click(timeout=20000)
             time.sleep(3)
