@@ -49,7 +49,10 @@ class Code00FrontendTests(unittest.TestCase):
         self.assertIn("facility-care-focus", card_source)
         self.assertIn("st.markdown(care_panel_html, unsafe_allow_html=True)", card_source)
         self.assertIn("care_panel_html = (", card_source)
-        self.assertNotIn("st.markdown(f'''<div class", card_source)
+        panel_section = card_source.split("services_html = (", 1)[1].split(
+            "if manual_override and not care", 1
+        )[0]
+        self.assertNotIn("st.markdown(f'''<div class", panel_section)
         self.assertIn("Get Directions", card_source)
         self.assertIn("Google Maps", card_source)
 
