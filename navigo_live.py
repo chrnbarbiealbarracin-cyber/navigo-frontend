@@ -385,11 +385,16 @@ def render_result_cards(st, tr, zh, result):
                         '<div class="facility-care-services">' + escape(care_services) + '</div>'
                         if care_services else ''
                     )
-                    st.markdown(f'''<div class="facility-care-focus">
-                        <div class="facility-care-label">{escape(care_label)}</div>
-                        <div class="facility-care-title">{escape(care_name)}</div>
-                        {services_html}
-                    </div>''', unsafe_allow_html=True)
+                    # Keep the entire HTML block on one line. Indented closing
+                    # tags after a blank service field were parsed as literal
+                    # Markdown code (visible </div> in the Streamlit card).
+                    care_panel_html = (
+                        '<div class="facility-care-focus">'
+                        '<div class="facility-care-label">' + escape(care_label) + '</div>'
+                        '<div class="facility-care-title">' + escape(care_name) + '</div>'
+                        + services_html + '</div>'
+                    )
+                    st.markdown(care_panel_html, unsafe_allow_html=True)
                     if manual_override and not care and not general_option:
                         official = fac.get('nhia_registered_specialties') or []
                         official_names = [d.get('name_zh' if zh else 'name_en')
