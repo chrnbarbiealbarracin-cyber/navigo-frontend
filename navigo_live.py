@@ -662,19 +662,23 @@ def render_live_recommendations(st, tr, zh, selected):
             # Run a small, static browser-side scroll only after a successful
             # pagination change, never on an ordinary input rerun.
             page_number = int(result['page'])
-            st.html(f"""<script>
+            st.html(f"""<span id="navigo-pagination-scroll-trigger" data-page="{page_number}" hidden></span>
+                <script>
                 (() => {{
+                    const marker = document.getElementById('navigo-pagination-scroll-trigger');
+                    if (marker) marker.dataset.executed = 'yes';
                     const target = document.getElementById('navigo-results-page-top')
                         || document.querySelector('.st-key-live_result_cards');
+                    if (marker) marker.dataset.targetFound = String(Boolean(target));
                     if (!target) return;
                     target.style.scrollMarginTop = '110px';
                     const jump = () => target.scrollIntoView({{
                         behavior: 'auto', block: 'start'
                     }});
+                    jump();
                     requestAnimationFrame(() => requestAnimationFrame(jump));
-                    setTimeout(jump, 120);
+                    setTimeout(jump, 200);
                 }})();
-                // Results page {page_number}
                 </script>""", unsafe_allow_javascript=True)
         before, after = st.columns(2)
         if before.button(tr('Previous', '上一頁'), disabled=result['page'] <= 1, key='live_prev'):
