@@ -104,6 +104,23 @@ class Code00FrontendTests(unittest.TestCase):
         # The same browser-side anchor is used for both forward and backward.
         self.assertEqual(live_code.count("navigo-results-page-top"), 2)
 
+    def test_sticky_results_map_is_desktop_only(self):
+        """Map stays beside clinic cards without obscuring narrow screens."""
+        card_source = SOURCE.split("def render_result_cards(", 1)[1].split(
+            "def render_manual_area_selection(", 1
+        )[0]
+        self.assertIn("area_map.container(key='live_sticky_map')", card_source)
+        self.assertIn('div[data-testid="stColumn"]:has(.st-key-live_sticky_map)', card_source)
+        self.assertIn("position: sticky !important", card_source)
+        self.assertIn("align-self: flex-start !important", card_source)
+        self.assertIn("top: 8.5rem !important", card_source)
+        self.assertIn("@media (min-width: 900px)", card_source)
+        self.assertIn("@media (max-width: 899px)", card_source)
+        self.assertIn("position: static !important", card_source)
+        self.assertEqual(card_source.count("height=420"), 2)
+        self.assertIn("with cards:", card_source)
+        self.assertIn("live_map_focus", card_source)
+
     def test_backend_order_preserved_even_when_code00_is_closer(self):
         tree = ast.parse(SOURCE)
         selected = [
