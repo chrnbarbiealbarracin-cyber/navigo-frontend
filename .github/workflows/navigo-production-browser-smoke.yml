@@ -1,0 +1,35 @@
+name: Navigo production browser smoke
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/code00-general-outpatient-seven-symptoms
+    paths:
+      - .github/workflows/navigo-production-browser-smoke.yml
+      - tests/staging_browser_smoke.py
+permissions:
+  contents: read
+jobs:
+  production-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      NAVIGO_BROWSER_URL: https://chrnbarbiealbarracin-cyber-na-navigo-dashboard-connected-s2pz3b.streamlit.app/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Playwright Chromium
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Test live production Navigo without modifying user data
+        run: python tests/staging_browser_smoke.py
+      - name: Upload evidence screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Navigo-production-browser-evidence
+          path: staging-browser-evidence/
+          if-no-files-found: warn
