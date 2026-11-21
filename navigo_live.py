@@ -92,6 +92,12 @@ def validate_recommendation_response(response, facility_type, requested_page, pa
             raise APIContractError('Result is outside the requested district')
         if not isinstance(item.get('all_listed_specialties'), list):
             raise APIContractError('Missing registered department list')
+        if item.get('result_group') == 'GENERAL_OUTPATIENT_OPTIONS':
+            if (item.get('recommendation_evidence_level') !=
+                    'GENERAL_OUTPATIENT_CANDIDATE_NOT_SPECIFIC_SERVICE_VERIFIED'
+                    or not isinstance(item.get('general_outpatient_symptom_ids'), list)
+                    or not item['general_outpatient_symptom_ids']):
+                raise APIContractError('Invalid general outpatient result evidence')
     for department in departments:
         if not isinstance(department, dict):
             raise APIContractError('Invalid department record')
@@ -249,6 +255,26 @@ def facility_display_names(facility, zh):
     return (official, english) if zh else (english, official)
 
 
+def is_general_outpatient_option(facility):
+    """Display only backend-identified, NHIA-sourced supplemental outpatient options."""
+    return (
+        facility.get('result_group') == 'GENERAL_OUTPATIENT_OPTIONS'
+        and facility.get('recommendation_evidence_level') ==
+        'GENERAL_OUTPATIENT_CANDIDATE_NOT_SPECIFIC_SERVICE_VERIFIED'
+        and bool(facility.get('general_outpatient_symptom_ids'))
+    )
+
+
+def group_facilities_on_page(items):
+    """Keep the API's ranked order across department and Code-00 candidates.
+
+    Keep this helper name for compatibility. The backend already sorts by
+    distance when an origin is supplied, otherwise by symptom coverage.
+    Regrouping here silently corrupts the displayed order and ranking numbers.
+    """
+    return list(items)
+
+
 def render_result_cards(st, tr, zh, result):
     """Render API records using the original dashboard's card design and paired map."""
     st.markdown('''<style>
@@ -270,16 +296,53 @@ def render_result_cards(st, tr, zh, result):
     .st-key-live_result_cards .facility-care-services {font-size:.85rem;color:#40576b;
         margin-top:.25rem;line-height:1.55;}
     .st-key-live_result_cards a[data-testid="stLinkButton"] {width:100%;}
+    /* Keep the results map in view while desktop users scroll clinic cards.
+       The keyed descendant identifies ONLY the results-map column. */
+    @media (min-width: 900px) {
+        div[data-testid="stColumn"]:has(.st-key-live_sticky_map) {
+            position: -webkit-sticky !important;
+            position: sticky !important;
+            top: 8.5rem !important;
+            align-self: flex-start !important;
+            height: fit-content !important;
+            z-index: 2;
+        }
+        .st-key-live_sticky_map {
+            max-width: 100%;
+        }
+    }
+    /* Let mobile users scroll normally; do not cover clinic cards. */
+    @media (max-width: 899px) {
+        div[data-testid="stColumn"]:has(.st-key-live_sticky_map) {
+            position: static !important;
+            top: auto !important;
+            z-index: auto !important;
+        }
+    }
     </style>''', unsafe_allow_html=True)
     cards, area_map = st.columns([1.15, 1.25], gap='medium')
     items = result.get('items', [])
+    displayed_items = group_facilities_on_page(items)
+    has_general_options = any(is_general_outpatient_option(row) for row in items)
     positions = {str(f['facility_id']): facility_coordinates(f) for f in items}
     focus = st.session_state.get('live_map_focus')
     if focus not in positions or positions.get(focus) is None:
         focus = None
     with cards:
         with st.container(key='live_result_cards'):
-            for index, raw in enumerate(items):
+            if has_general_options:
+                if result.get('distance_ranking_enabled'):
+                    st.caption(tr(
+                        'Nearest-first results · General outpatient options are labeled on their cards.',
+                        '依距離由近到遠排列；一般門診選項會在各院所卡片中標示。'
+                    ))
+                else:
+                    st.caption(tr(
+                        'Results follow symptom-coverage ranking · General outpatient options are labeled on their cards.',
+                        '依症狀符合數排序；一般門診選項會在各院所卡片中標示。'
+                    ))
+            for index, raw in enumerate(displayed_items):
+                general_option = is_general_outpatient_option(raw)
                 fac = card_details(raw)
                 fid = str(fac['facility_id'])
                 number = (result['page'] - 1) * result.get('page_size', 10) + index + 1
@@ -304,37 +367,9 @@ def render_result_cards(st, tr, zh, result):
                     'other': tr('Other facility', '其他醫療機構'),
                 }.get(facility_kind, tr('Other facility', '其他醫療機構'))
                 tag_html = '<span class="facility-tag">' + escape(kind_label) + '</span>'
-                # A small set of facilities has *reviewed, source-backed* service matches.
-                # For these, avoid showing the NHIA fallback specialty in the card header
-                # as though it explains why the clinic matched. NHIA stays in details.
-                provider_match = (
-                    fac.get('recommendation_evidence_level') == 'PROVIDER_ADVERTISED_SERVICE_MATCH'
-                    and bool(fac.get('provider_matched_symptom_ids'))
-                    and safe_link(fac.get('provider_services_source_url')) is not None
-                )
                 if district:
                     tag_html += '<span class="facility-tag">' + escape(district) + '</span>'
-                # Show matching departments and preview extra registered departments.
-                # The full source-listed set is shown in the expander below.
-                if provider_match:
-                    tag_html += ('<span class="facility-tag facility-tag-match">'
-                                 + escape(tr('✓ Advertised service match', '✓ 官網服務相符')) + '</span>')
-                else:
-                    shown = specialties['matched'][:2]
-                    tag_html += ''.join(
-                        '<span class="facility-tag facility-tag-match">' + escape(name) + '</span>'
-                        for name in shown
-                    )
-                    remaining = specialties['other'][:2]
-                    tag_html += ''.join(
-                        '<span class="facility-tag facility-tag-extra">' + escape(name) + '</span>'
-                        for name in remaining
-                    )
-                    hidden_count = specialties['count'] - len(shown) - len(remaining)
-                    if hidden_count > 0:
-                        tag_html += '<span class="facility-tag facility-tag-extra">' + escape(
-                            tr(f'+{hidden_count} departments', f'另有 {hidden_count} 科')
-                        ) + '</span>'
+                # Care/service details are shown once in the panel below.
                 registration = safe_link(fac.get('registration_url'))
                 if registration:
                     tag_html += '<span class="facility-tag tag-online">✓ ' + tr('Online booking', '支援網路掛號') + '</span>'
@@ -344,28 +379,52 @@ def render_result_cards(st, tr, zh, result):
                     <div class="facility-badge-num badge-green">{number}</div>
                     <div><div class="facility-name-main">{escape(primary_name)}</div>
                     <div class="facility-name-sub">{escape(secondary_name)}</div>{tag_html}</div></div>''', unsafe_allow_html=True)
+                    # Uniform card: all clinics get one service/department panel.
+                    # Provider-advertised care is shown only with supported evidence.
                     care = verified_provider_care(fac, zh)
+                    manual_override = (
+                        fac.get('specialty_evidence_level') ==
+                        'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY'
+                    )
                     if care:
+                        care_label = tr('MAIN ADVERTISED CARE FOCUS', '院所官網介紹的主要服務方向')
+                        care_name = care['name']
                         care_services = ' · '.join(care['services'])
-                        services_html = ('<div class="facility-care-services">' + escape(care_services) + '</div>'
-                                         if care_services else '')
-                        st.markdown(f'''<div class="facility-care-focus">
-                            <div class="facility-care-label">{escape(tr('MAIN ADVERTISED CARE FOCUS', '院所官網介紹的主要服務方向'))}</div>
-                            <div class="facility-care-title">{escape(care['name'])}</div>
-                            {services_html}
-                        </div>''', unsafe_allow_html=True)
-                        st.caption(tr('Advertised by the provider; not an additional NHIA registration. Confirm current services before visiting.',
-                                      '以上為院所自行介紹的服務，不代表新增健保登錄科別；請於就醫前確認實際服務。'))
+                    elif general_option:
+                        care_label = tr('GENERAL OUTPATIENT SERVICE', '一般門診服務')
+                        care_name = tr('General outpatient consultation available', '提供一般門診診療服務')
+                        care_services = ''
                     elif specialties['listed']:
-                        # Label manual overrides honestly; don't call them official NHIA codes.
-                        label = tr('NHIA / DIRECTORY-LISTED DEPARTMENTS', '健保／目錄登錄科別')
-                        if fac.get('specialty_evidence_level') == 'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY':
-                            label = tr('NAVIGO DIRECTORY CATEGORY (MANUAL OVERRIDE)', 'NAVIGO 目錄分類（人工調整）')
-                        department_names = ' · '.join(specialties['listed'])
-                        st.markdown(f'''<div class="facility-care-focus">
-                            <div class="facility-care-label">{escape(label)}</div>
-                            <div class="facility-care-title">{escape(department_names)}</div>
-                        </div>''', unsafe_allow_html=True)
+                        care_label = (tr('NAVIGO DIRECTORY CATEGORY (MANUAL OVERRIDE)',
+                                         'NAVIGO 目錄分類（人工調整）') if manual_override
+                                      else tr('NHIA / DIRECTORY-LISTED DEPARTMENTS', '健保／目錄登錄科別'))
+                        care_name = ' · '.join(specialties['listed'])
+                        care_services = ''
+                    else:
+                        care_label = tr('LISTED CARE INFORMATION', '登錄醫療服務資訊')
+                        care_name = tr('Department details unavailable', '未提供登錄科別明細')
+                        care_services = ''
+                    services_html = (
+                        '<div class="facility-care-services">' + escape(care_services) + '</div>'
+                        if care_services else ''
+                    )
+                    # Keep the entire HTML block on one line. Indented closing
+                    # tags after a blank service field were parsed as literal
+                    # Markdown code (visible </div> in the Streamlit card).
+                    care_panel_html = (
+                        '<div class="facility-care-focus">'
+                        '<div class="facility-care-label">' + escape(care_label) + '</div>'
+                        '<div class="facility-care-title">' + escape(care_name) + '</div>'
+                        + services_html + '</div>'
+                    )
+                    st.markdown(care_panel_html, unsafe_allow_html=True)
+                    if manual_override and not care and not general_option:
+                        official = fac.get('nhia_registered_specialties') or []
+                        official_names = [d.get('name_zh' if zh else 'name_en')
+                                          for d in official if isinstance(d, dict) and
+                                          isinstance(d.get('name_zh' if zh else 'name_en'), str)]
+                        if official_names:
+                            st.caption(tr('NHIA registered: ', '健保登錄：') + ' · '.join(official_names))
                     st.markdown(f'''<div class="facility-meta">📍 {escape(fac['address_zh'])}</div>
                         <div class="facility-meta">☎️ {escape(fac.get('phone') or tr('Phone not provided', '未提供電話'))}</div>''', unsafe_allow_html=True)
                     maps_alias = (fac.get('google_maps_listing_name_zh') or '').strip()
@@ -381,58 +440,9 @@ def render_result_cards(st, tr, zh, result):
                     evidence = match_evidence(fac, result, st.session_state.get('live_catalog', []), zh)
                     if evidence['evidence_available'] and evidence['selected_count'] > 1:
                         st.caption(tr(
-                            f"Rule-matched symptoms: {evidence['matched_count']} / {evidence['selected_count']} (not confirmation this clinic handles every concern)",
-                            f"規則相符的症狀：{evidence['matched_count']} / {evidence['selected_count']}（不代表本院所能處理所有不適）",
+                            f"Matched concerns: {evidence['matched_count']} / {evidence['selected_count']}",
+                            f"對應不適：{evidence['matched_count']} / {evidence['selected_count']}",
                         ))
-                    with st.expander(tr('Why this facility? · Listed departments', '為何顯示這間院所？· 登錄科別')):
-                        if provider_match:
-                            st.caption(tr('Matched using a source-reviewed, provider-advertised service. This does not guarantee a diagnosis, appointment or doctor availability.',
-                                          '依據已查核的院所官網服務項目相符；不代表診斷、可預約或醫師當日看診。'))
-                        else:
-                            st.caption(tr('Directory-based department match; the specific advertised service for this symptom has not been independently verified.',
-                                          '依照登錄科別目錄對應；尚未獨立確認院所目前是否提供對應症狀的服務。'))
-                        if care:
-                            st.caption(tr('Source for clinic-advertised care: ', '院所自行公布的服務資訊來源：') + care['source_url'])
-                        if (fac.get('specialty_evidence_level') ==
-                                'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY'):
-                            official_specialties = fac.get('nhia_registered_specialties') or []
-                            official_names = [d.get('name_zh' if zh else 'name_en') for d in official_specialties
-                                              if isinstance(d, dict) and isinstance(d.get('name_zh' if zh else 'name_en'), str)]
-                            if official_names:
-                                st.write(tr('NHIA-registered department(s): ', '健保登錄科別：')
-                                         + '、'.join(official_names))
-                        if specialties['listed']:
-                            department_label = tr('All directory-listed departments: ', '目錄登錄的全部科別：')
-                            if fac.get('specialty_evidence_level') == 'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY':
-                                department_label = tr('All Navigo directory categories (manual override): ', 'NAVIGO 目錄分類（人工調整）：')
-                            st.write(department_label
-                                     + '、'.join(specialties['listed']))
-                        else:
-                            st.caption(tr('Registered department details are unavailable.', '目前未提供登錄科別明細。'))
-                        st.caption(tr('Listed departments may not reflect current consultations or advertised services. Please confirm before visiting.',
-                                      '登錄科別不一定代表目前門診或廣告服務，前往前請先確認。'))
-                        if fac.get('specialty_evidence_level') == 'NAVIGO_MANUAL_CATEGORY_OVERRIDE_NOT_NHIA_REGISTERED_SPECIALTY':
-                            st.warning(tr(
-                                'This facility has a Navigo-specific category override that differs from its registered department. Verify its available services before visiting.',
-                                '此院所的 Navigo 分類與官方登錄科別不同，請先確認實際提供的服務。'
-                            ))
-                        if evidence['departments']:
-                            st.write(tr('Listed matching department(s): ', '目錄中相符的科別：') + '、'.join(evidence['departments']))
-                        if evidence['evidence_available'] and evidence['selected_count']:
-                            st.write(tr('Supported symptom matches: ', '有規則支援的相符症狀：')
-                                     + f"{evidence['matched_count']} / {evidence['selected_count']}")
-                            if evidence['matched']:
-                                st.write(tr('Matched: ', '相符：') + '、'.join(evidence['matched']))
-                            if evidence['not_matched']:
-                                st.write(tr('No matching rule at this facility for: ', '此院所未符合下列症狀的規則：') + '、'.join(evidence['not_matched']))
-                                st.caption(tr('This facility matches part of your selection; it may not cover every concern.',
-                                              '此院所僅符合部分選項，可能無法處理所有不適。'))
-                        else:
-                            st.write(tr('Symptom-level match evidence was not supplied by the API.', 'API 未提供逐項症狀的對應依據。'))
-                        st.caption(tr('A rule match describes directory coverage, not a probability, diagnosis, quality rating or appointment availability.',
-                                      '規則相符僅表示目錄中的科別對應，不代表機率、診斷、品質評分或可掛號名額。'))
-                    st.caption(tr('Entrance: verified in the supplied record' if entrance_verified(fac) else 'Entrance: not verified in the supplied record',
-                                  '入口：所提供紀錄標示已查核' if entrance_verified(fac) else '入口：所提供紀錄未標示已查核'))
                     a, b = st.columns(2)
                     destination = (fac.get('name_zh') or '') + ' ' + fac['address_zh']
                     directions = 'https://www.google.com/maps/dir/?' + urlencode({'api':'1', 'destination':destination})
@@ -453,18 +463,18 @@ def render_result_cards(st, tr, zh, result):
                         b.link_button('📋 ' + tr('Registration', '線上掛號'), registration, use_container_width=True)
                     else:
                         b.button('📋 ' + tr('Booking unavailable', '未提供掛號連結'), key='live_booking_' + fid, disabled=True, use_container_width=True)
-    with area_map:
-        st.markdown('**' + tr('📍 Matching facilities map', '📍 相符院所位置地圖') + '**')
+    with area_map.container(key='live_sticky_map'):
+        st.markdown('**' + tr('📍 Healthcare facilities map', '📍 醫療院所位置地圖') + '**')
         valid = [point for point in positions.values() if point]
         if focus:
             focused = next(f for f in items if str(f['facility_id']) == focus)
             st.caption(facility_display_names(focused, zh)[0])
-            st.map([positions[focus]], zoom=16, size=6, use_container_width=True)
+            st.map([positions[focus]], zoom=16, size=6, height=420, use_container_width=True)
             if st.button(tr('Show all results on this page', '顯示本頁所有院所'), key='live_map_reset'):
                 st.session_state.live_map_focus = None
                 st.rerun()
         elif valid:
-            st.map(valid, use_container_width=True)
+            st.map(valid, height=420, use_container_width=True)
         else:
             st.info(tr('No approved building coordinates on this page.', '本頁院所沒有通過檢核的建物座標。'))
         st.caption(tr('Map shows this result page only. Markers represent building-address candidates, not verified entrances.',
@@ -562,7 +572,8 @@ def render_live_recommendations(st, tr, zh, selected):
                 'You do not need to know your coordinates. Your browser asks permission only when you press Use my current location. '
                 'You can still search normally without sharing a location.',
                 '您不需要知道自己的經緯度。只有按下「使用目前位置」才會要求定位權限；不分享位置也可以正常搜尋。'))
-            remember = saved_widget(st, 'live_location_mode', 'gps')
+            # Location is opt-in. No option is selected when a session begins.
+            remember = saved_widget(st, 'live_location_mode', None)
             location_mode_labels = {
                 'gps': tr('My location', '我的位置'),
                 'area': tr('Choose district/area', '行政區／地標'),
@@ -571,6 +582,7 @@ def render_live_recommendations(st, tr, zh, selected):
             mode = st.radio(
                 tr('Distance search location', '距離搜尋位置'),
                 options=('gps', 'area', 'off'),
+                index=None,
                 format_func=lambda value: location_mode_labels[value],
                 key='live_location_mode', on_change=remember, horizontal=True,
             )
@@ -608,9 +620,12 @@ def render_live_recommendations(st, tr, zh, selected):
                                   '按上方按鈕要求定位權限，或選擇「行政區／地標」。'))
             elif mode == 'area':
                 origin = render_manual_area_selection(st, tr, zh)
-            else:
+            elif mode == 'off':
                 st.caption(tr('Normal symptom-based facility results without distance ranking.',
                               '依症狀顯示相符院所，不進行距離排序。'))
+            else:
+                st.caption(tr('Choose a location option above if you want distance ranking. No location choice is selected by default.',
+                              '如需依距離排序，請自行選擇上方的定位方式；預設不選取任何選項。'))
         signature = (tuple(chosen), facility_type, mode, tuple(sorted(origin.items())))
         if st.session_state.get('live_signature') != signature:
             st.session_state.pop('live_response', None)
@@ -649,19 +664,55 @@ def render_live_recommendations(st, tr, zh, selected):
             'hospital': tr('hospitals', '醫院'),
             'clinic': tr('clinics', '診所'),
         }.get(facility_type, tr('facilities', '院所'))
+        # Anchor is next to the page count, above the first facility card.
+        # Using a DOM anchor keeps users at the results rather than the
+        # bottom pagination controls after a Next/Previous click.
+        # Markdown creates an ordinary DOM anchor in the current Streamlit app,
+        # which the browser-side scroll helper can reliably locate.
+        st.markdown('<div id="navigo-results-page-top" style="height:0;scroll-margin-top:110px"></div>',
+                    unsafe_allow_html=True)
         if result['total']:
             st.caption(tr(
-                f"{result['total']} matching {kind_name} · Page {result['page']} of {result['total_pages']}",
-                f"共 {result['total']} 間相符{kind_name} · 第 {result['page']} / {result['total_pages']} 頁"))
+                f"{result['total']} {kind_name} found · Page {result['page']} of {result['total_pages']}",
+                f"共 {result['total']} 間{kind_name}選項 · 第 {result['page']} / {result['total_pages']} 頁"))
         else:
             st.caption(tr(f"0 matching {kind_name}", f"共 0 間相符{kind_name}"))
         if not result.get('items'):
             st.info(tr('No facilities match the current filters. Clear the name/address filter or try All facilities. Keep your reported symptoms accurate; the communication card remains available.', '目前篩選條件沒有相符院所。可清除名稱／地址篩選或選擇全部院所。請保留真實症狀，溝通小卡仍可使用。'))
         render_result_cards(st, tr, zh, result)
+        if st.session_state.pop('live_scroll_after_pagination', False):
+            # Streamlit preserves scroll position across reruns by default.
+            # Run a small, static browser-side scroll only after a successful
+            # pagination change, never on an ordinary input rerun.
+            page_number = int(result['page'])
+            st.html(f"""<span id="navigo-pagination-scroll-trigger" data-page="{page_number}" hidden></span>
+                <script>
+                (() => {{
+                    const marker = document.getElementById('navigo-pagination-scroll-trigger');
+                    if (marker) marker.dataset.executed = 'yes';
+                    const target = document.getElementById('navigo-results-page-top')
+                        || document.querySelector('.st-key-live_result_cards');
+                    if (marker) marker.dataset.targetFound = String(Boolean(target));
+                    if (!target) return;
+                    target.style.scrollMarginTop = '110px';
+                    const jump = () => target.scrollIntoView({{
+                        behavior: 'auto', block: 'start'
+                    }});
+                    jump();
+                    requestAnimationFrame(() => requestAnimationFrame(jump));
+                    setTimeout(jump, 200);
+                }})();
+                </script>""", unsafe_allow_javascript=True)
         before, after = st.columns(2)
         if before.button(tr('Previous', '上一頁'), disabled=result['page'] <= 1, key='live_prev'):
-            fetch_page(result['page'] - 1)
+            requested_page = result['page'] - 1
+            fetch_page(requested_page)
+            if st.session_state.get('live_response', {}).get('page') == requested_page:
+                st.session_state['live_scroll_after_pagination'] = True
             st.rerun()
         if after.button(tr('Next', '下一頁'), disabled=result['page'] >= result['total_pages'], key='live_next'):
-            fetch_page(result['page'] + 1)
+            requested_page = result['page'] + 1
+            fetch_page(requested_page)
+            if st.session_state.get('live_response', {}).get('page') == requested_page:
+                st.session_state['live_scroll_after_pagination'] = True
             st.rerun()

@@ -1,0 +1,35 @@
+name: Navigo staging sticky map UI QA
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/code00-general-outpatient-seven-symptoms
+    paths:
+      - tests/sticky_map_browser_smoke.py
+      - .github/workflows/sticky-map-browser.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check-sticky-map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Chromium
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Check sticky desktop map and mobile layout
+        run: python tests/sticky_map_browser_smoke.py
+      - name: Upload screenshots and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Navigo-sticky-map-browser-evidence
+          path: sticky-map-evidence/
+          if-no-files-found: warn

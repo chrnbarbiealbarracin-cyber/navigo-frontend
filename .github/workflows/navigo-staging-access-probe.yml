@@ -1,0 +1,25 @@
+name: Navigo staging access probe
+on:
+  push:
+    branches:
+      - feat/code00-general-outpatient-seven-symptoms
+    paths:
+      - .github/workflows/navigo-staging-access-probe.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Inspect staging app public access
+        run: |
+          set +e
+          echo "Staging URL response and redirect chain"
+          curl -sS --max-time 25 --max-redirs 8 -L -D /tmp/staging-headers -o /tmp/staging-home -w "\nHTTP %{http_code}; redirects %{num_redirects}; effective %{url_effective}\n" https://navigo-trial.streamlit.app/
+          echo "curl_status=$?"
+          echo "Redirect headers:"
+          grep -iE '^HTTP/|^location:' /tmp/staging-headers | head -n 30
+          echo "Page marker:"
+          grep -ioE 'You do not have access to this app|You do not have access|Streamlit|Navigo|This app does not exist' /tmp/staging-home | head -n 12

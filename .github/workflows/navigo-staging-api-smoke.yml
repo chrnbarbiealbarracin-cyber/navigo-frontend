@@ -1,0 +1,24 @@
+name: Navigo PR3 staging API smoke
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/code00-general-outpatient-seven-symptoms
+    paths:
+      - tests/staging_preview_api_smoke.py
+      - .github/workflows/navigo-staging-api-smoke.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test-staging-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate live Render PR3 preview using all seven symptoms
+        run: python tests/staging_preview_api_smoke.py
