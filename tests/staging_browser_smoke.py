@@ -1,11 +1,12 @@
 """Actual staged Streamlit UI smoke: no production writes, no GPS, no personal data."""
 import json
+import os
 import re
 import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-URL = "https://navigo-trial.streamlit.app/"
+URL = os.environ.get("NAVIGO_BROWSER_URL", "https://navigo-trial.streamlit.app/")
 OUT = Path("staging-browser-evidence")
 OUT.mkdir(exist_ok=True)
 RESULTS = []
