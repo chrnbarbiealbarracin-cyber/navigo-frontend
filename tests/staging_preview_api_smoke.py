@@ -1,10 +1,11 @@
 """Read-only smoke tests against the Render PR #3 staging API."""
 import json
+import os
 import time
 import urllib.error
 import urllib.request
 
-BASE = "https://navigo-backend-pr-3.onrender.com"
+BASE = os.environ.get("NAVIGO_SMOKE_BASE", "https://navigo-backend-pr-3.onrender.com").rstrip("/")
 
 
 def call(path, payload=None):
