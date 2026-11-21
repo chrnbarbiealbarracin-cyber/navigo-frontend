@@ -1,0 +1,24 @@
+name: Navigo production backend release smoke
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/code00-general-outpatient-seven-symptoms
+    paths:
+      - tests/staging_preview_api_smoke.py
+      - .github/workflows/navigo-production-api-smoke.yml
+permissions:
+  contents: read
+jobs:
+  verify-production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      NAVIGO_SMOKE_BASE: https://navigo-backend-hd2l.onrender.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify actual production backend has Code00 routing and 27 rules
+        run: python tests/staging_preview_api_smoke.py
