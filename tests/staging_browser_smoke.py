@@ -16,19 +16,31 @@ def report(name, passed, detail):
     print(f"{'PASS' if passed else 'FAIL'} {name}: {detail}",flush=True)
 
 def app_frame(page):
-    for n in range(25):
+    # Community Cloud may suspend idle apps. Wake the app before checking
+    # the actual Streamlit interface, rather than treating the Zzzz page as a
+    # broken deployment. This changes no app data or settings.
+    wake_attempted = False
+    for n in range(90):
+        if not wake_attempted:
+            wake = page.get_by_role("button", name=re.compile(r"get this app back up", re.I))
+            if wake.count():
+                wake.first.click(timeout=30000)
+                wake_attempted = True
+                print("WOKE SLEEPING STREAMLIT APP", URL, flush=True)
+                time.sleep(3)
         for frame in page.frames:
             try:
-                txt=frame.locator("body").inner_text(timeout=1500)
+                txt = frame.locator("body").inner_text(timeout=1500)
                 if "Find the right care." in txt and "How do you feel?" in txt:
-                    print("STAGING FRAME",frame.url,flush=True)
+                    print("STREAMLIT APP FRAME", frame.url, flush=True)
                     return frame
             except Exception:
                 pass
-        if n%5==0:
-            print("Staging waiting for app frames",[(f.url[:140]) for f in page.frames],flush=True)
+        if n % 8 == 0:
+            print("Waiting for app frames", [(f.url[:140]) for f in page.frames], flush=True)
         time.sleep(2)
-    raise RuntimeError("Staging Streamlit content frame not found. URLs: "+str([f.url for f in page.frames])[:500])
+    raise RuntimeError("Production Streamlit content not loaded after wake attempt: " +
+                       str([f.url for f in page.frames])[:500])
 
 def visit(browser,kind,viewport,mobile=False):
     print(f"RECHECK {kind}: testing staging app accessibility after sharing update", flush=True)
