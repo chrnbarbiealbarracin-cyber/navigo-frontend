@@ -38,11 +38,13 @@ class PublicOperatingClinicsTests(unittest.TestCase):
         q["selected_district_zh"] = None
         self.assertEqual(len(browse_public_operating_clinics(q)), 3)
 
-    def test_frontend_renders_new_group_separately(self):
+    def test_frontend_uses_one_ranked_card_renderer(self):
         from pathlib import Path
         live = (Path(__file__).resolve().parents[1] / "navigo_live.py").read_text(encoding="utf-8")
-        self.assertIn("render_public_operating_clinics(st, tr, zh, result)", live)
-        self.assertIn("render_other_current_clinics(st, tr, zh, result)", live)
+        self.assertIn("render_result_cards(st, tr, zh, result)", live)
+        self.assertNotIn("\\n        render_public_operating_clinics(st, tr, zh, result)", live)
+        self.assertNotIn("\\n        render_other_current_clinics(st, tr, zh, result)", live)
+        self.assertIn("supplemental_listed_care_en", live)
 
 
 if __name__ == "__main__":
