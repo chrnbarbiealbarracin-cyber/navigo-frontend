@@ -2,6 +2,7 @@ name: Code 00 frontend QA
 on:
   push:
     branches:
+      - main
       - feat/code00-general-outpatient-seven-symptoms
   pull_request:
     branches:
