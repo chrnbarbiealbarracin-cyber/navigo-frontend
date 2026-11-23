@@ -12,6 +12,7 @@ on:
       - navigo_extra_clinics.py
       - navigo_other_current_clinics.py
       - tests/live_website_smoke.py
+      - requirements.txt
       - .github/workflows/live-website-smoke.yml
 
 permissions:
