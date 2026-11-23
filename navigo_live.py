@@ -586,6 +586,54 @@ def render_extra_clinic_options(st, tr, zh, result):
                 )
 
 
+def render_public_operating_clinics(st, tr, zh, result):
+    """Show independently evidenced public clinics omitted by historical end-date filtering.
+
+    A directory listing or website is not clinical validation or verified
+    current NHIA reimbursement eligibility. Never mix into API-ranked results.
+    """
+    from navigo_public_operating_clinics import (
+        browse_public_operating_clinics, clinic_maps_url, EVIDENCE_REVIEWED_ON,
+    )
+    clinics = browse_public_operating_clinics(result)
+    if not clinics:
+        return
+    with st.container(border=True):
+        st.markdown('**' + tr(
+            'Additional clinics with recent public operating evidence',
+            '有近期公開營運資訊的補充診所'
+        ) + '**')
+        st.caption(tr(
+            'These providers were omitted because an earlier NHIA snapshot showed an old '
+            'contract/end date. Later provider or public listings still identify them '
+            'at these addresses. Current insurance status and appointment availability '
+            'are not independently confirmed. These are browse-only—not symptom matches '
+            'or ranked recommendations. Call before visiting.',
+            '這些院所在較舊的健保資料中有合約到期紀錄，但近期院所官網或公開資料'
+            '仍可辨識相同地址的診所。最新健保給付資格及是否可掛號仍須向診所確認。'
+            '以下僅供瀏覽，不屬於症狀推薦或距離排序；就診前請先電話確認。',
+        ))
+        st.caption(tr('Public-evidence review: ' + EVIDENCE_REVIEWED_ON,
+                      '公開資料查核日期：' + EVIDENCE_REVIEWED_ON))
+        for clinic in clinics:
+            with st.container(border=True):
+                primary = clinic['name_zh'] if zh else clinic['name_en']
+                secondary = clinic['name_en'] if zh else clinic['name_zh']
+                st.markdown('**' + primary + '** · ' + secondary)
+                st.caption(tr('Public clinic listing (not symptom-ranked)',
+                              '公開診所資料（非症狀排序）'))
+                st.write('**' + tr('MAIN ADVERTISED / LISTED CARE FOCUS',
+                                  '院所公告／公開資料的主要服務') + '**')
+                st.write(clinic['care_zh'] if zh else clinic['care_en'])
+                st.write('📍 ' + clinic['address_zh'])
+                st.write('☎️ ' + clinic['phone'])
+                a, b = st.columns(2)
+                a.link_button(tr('Google Maps', 'Google 地圖'), clinic_maps_url(clinic),
+                              use_container_width=True)
+                b.link_button(tr('Provider / public evidence', '院所／公開資料來源'),
+                              clinic['evidence_url'], use_container_width=True)
+
+
 def render_manual_area_selection(st, tr, zh):
     """Optional GPS-denial fallback; no real user location or consent required.
 
@@ -823,6 +871,7 @@ def render_live_recommendations(st, tr, zh, selected):
         render_nhia_new_clinic_options(st, tr, zh, result)
         render_extra_clinic_options(st, tr, zh, result)
         render_other_current_clinics(st, tr, zh, result)
+        render_public_operating_clinics(st, tr, zh, result)
         if st.session_state.pop('live_scroll_after_pagination', False):
             # Streamlit preserves scroll position across reruns by default.
             # Run a small, static browser-side scroll only after a successful
