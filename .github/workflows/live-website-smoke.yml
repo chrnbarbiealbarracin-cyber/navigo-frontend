@@ -4,8 +4,13 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - feat/code00-general-outpatient-seven-symptoms
     paths:
+      - navigo_live.py
+      - navigo_nhia_new_clinics.py
+      - navigo_extra_clinics.py
+      - navigo_other_current_clinics.py
       - tests/live_website_smoke.py
       - .github/workflows/live-website-smoke.yml
 
