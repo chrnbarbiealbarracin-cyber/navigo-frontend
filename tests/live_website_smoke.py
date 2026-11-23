@@ -169,6 +169,13 @@ def test_browser(browser, label, viewport, mobile=False):
                 app.locator('[data-testid="stException"]').count() == 0)
             record(f"live-{label}-healthcare-navigation", passed,
                    f"Opened Find Healthcare; labels={labels}; body_chars={len(active)}")
+            # The new official Family Medicine addition should appear after a Fever
+            # selection when the LIVE deployment has picked up this GitHub main commit.
+            # A failure is a deployment-sync signal, not a medical classification failure.
+            record(f"live-{label}-new-official-nhia-clinic-visible",
+                   "興禾診所" in active,
+                   "Additional NHIA Family Medicine clinic visible after Fever: " +
+                   str("興禾診所" in active))
         except Exception as exc:
             record(f"live-{label}-healthcare-navigation", False, repr(exc))
             try:
