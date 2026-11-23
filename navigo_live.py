@@ -485,6 +485,45 @@ def render_result_cards(st, tr, zh, result):
         st.caption(tr('Map shows this result page only. Markers represent building-address candidates, not verified entrances.',
                       '地圖僅顯示本頁結果。標記為建物地址候選座標，並非已查核入口。'))
 
+def render_nhia_new_clinic_options(st, tr, zh, result):
+    """Show current official NHIA department-matched additions without legacy duplicates."""
+    from navigo_nhia_new_clinics import filter_nhia_new_clinics, maps_link, AS_OF
+    clinics = filter_nhia_new_clinics(result)
+    if not clinics:
+        return
+    with st.container(border=True):
+        st.markdown('**' + tr(
+            'Additional clinics in the current NHIA registry',
+            '最新健保登錄新增診所'
+        ) + '**')
+        st.caption(tr(
+            'These clinics have current NHIA institution and department records '
+            'but were not in Navigo\'s October directory snapshot. They are '
+            'shown separately and not included in the original ranked count. '
+            'Call to confirm consultation hours and services.',
+            '以下院所具有近期健保醫事機構及科別資料，但未包含於 NAVIGO 十月名冊快照。'
+            '僅補充顯示，不計入原有排序數量；就醫前請電話確認門診時間及服務。'
+        ))
+        for clinic in clinics:
+            with st.container(border=True):
+                st.markdown('**' + clinic['name_zh'] + '**')
+                st.caption(tr('Official NHIA registered department · updated ' + AS_OF,
+                              '健保登錄科別 · 更新日期 ' + AS_OF))
+                st.write('**' + tr('NHIA-LISTED DEPARTMENT', '健保登錄科別') + '**')
+                st.write(clinic['department_zh'] if zh else clinic['department_en'])
+                st.write('📍 ' + clinic['address_zh'])
+                st.write('☎️ ' + clinic['phone'])
+                st.caption(tr(
+                    'This is department navigation, not a diagnosis or a confirmed appointment.',
+                    '此為科別導引，非診斷或已確認的預約。'
+                ))
+                a, b = st.columns(2)
+                a.link_button(tr('Google Maps', 'Google 地圖'), maps_link(clinic),
+                              use_container_width=True)
+                b.link_button(tr('NHIA evidence', '健保資料來源'),
+                              clinic['evidence_url'], use_container_width=True)
+
+
 def render_extra_clinic_options(st, tr, zh, result):
     """Supplemental public clinic listings, separate from NHIA department matches.
 
@@ -737,6 +776,7 @@ def render_live_recommendations(st, tr, zh, selected):
         if not result.get('items'):
             st.info(tr('No facilities match the current filters. Clear the name/address filter or try All facilities. Keep your reported symptoms accurate; the communication card remains available.', '目前篩選條件沒有相符院所。可清除名稱／地址篩選或選擇全部院所。請保留真實症狀，溝通小卡仍可使用。'))
         render_result_cards(st, tr, zh, result)
+        render_nhia_new_clinic_options(st, tr, zh, result)
         render_extra_clinic_options(st, tr, zh, result)
         if st.session_state.pop('live_scroll_after_pagination', False):
             # Streamlit preserves scroll position across reruns by default.
