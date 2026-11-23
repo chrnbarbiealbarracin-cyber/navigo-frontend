@@ -29,9 +29,10 @@ class NewFacilityCoverageTests(unittest.TestCase):
     def test_legacy_rules_and_original_counts_unchanged(self):
         from pathlib import Path
         source=(Path(__file__).resolve().parents[1]/"navigo_live.py").read_text(encoding="utf-8")
-        self.assertIn("render_nhia_new_clinic_options(st, tr, zh, result)",source)
-        self.assertIn("render_extra_clinic_options(st, tr, zh, result)",source)
-        self.assertIn("render_other_current_clinics(st, tr, zh, result)",source)
-        self.assertIn("2,947 NHIA department-linked Kaohsiung facilities",source)
+        self.assertIn("render_result_cards(st, tr, zh, result)",source)
+        self.assertNotIn("\\n        render_nhia_new_clinic_options(st, tr, zh, result)",source)
+        self.assertNotIn("\\n        render_extra_clinic_options(st, tr, zh, result)",source)
+        self.assertNotIn("\\n        render_other_current_clinics(st, tr, zh, result)",source)
+        self.assertIn("2,947 original NHIA department-linked Kaohsiung facilities",source)
 
 if __name__=="__main__": unittest.main()
