@@ -26,6 +26,16 @@ class NewFacilityCoverageTests(unittest.TestCase):
         for r in OTHER_CLINICS:
             self.assertNotIn("symptom_ids",r)
             self.assertTrue(maps_link(r).startswith("https://www.google.com/maps/search/?"))
+    def test_pagination_buttons_align_under_clinic_cards(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "navigo_live.py").read_text(encoding="utf-8")
+        self.assertIn("pagination_cards, _pagination_map_space = st.columns([1.15, 1.25], gap='medium')", source)
+        self.assertIn("with pagination_cards:", source)
+        self.assertIn("key='live_prev', use_container_width=True", source)
+        self.assertIn("key='live_next', use_container_width=True", source)
+        self.assertNotIn("        before, after = st.columns(2)\\n", source)
+        self.assertIn("st.session_state['live_scroll_after_pagination'] = True", source)
+
     def test_legacy_rules_and_original_counts_unchanged(self):
         from pathlib import Path
         source=(Path(__file__).resolve().parents[1]/"navigo_live.py").read_text(encoding="utf-8")
