@@ -172,10 +172,28 @@ def test_browser(browser, label, viewport, mobile=False):
             # The new official Family Medicine addition should appear after a Fever
             # selection when the LIVE deployment has picked up this GitHub main commit.
             # A failure is a deployment-sync signal, not a medical classification failure.
+            # Streamlit places these supplementary cards AFTER page-one regular
+            # results. Scroll the inner app frame before calling them absent.
+            for _ in range(9):
+                if app.get_by_text("興禾診所", exact=False).count():
+                    break
+                app.evaluate("""() => {
+                    const main = document.querySelector('section[data-testid="stMain"]')
+                        || document.querySelector('[data-testid="stAppViewContainer"]')
+                        || document.scrollingElement;
+                    if (main) main.scrollBy(0, 1100);
+                }""")
+                page.wait_for_timeout(350)
+            extra = app.get_by_text("興禾診所", exact=False)
+            try:
+                extra.first.scroll_into_view_if_needed(timeout=12000)
+            except Exception:
+                pass
+            found_extra = extra.count() > 0
             record(f"live-{label}-new-official-nhia-clinic-visible",
-                   "興禾診所" in active,
-                   "Additional NHIA Family Medicine clinic visible after Fever: " +
-                   str("興禾診所" in active))
+                   found_extra,
+                   "Additional NHIA Family Medicine clinic present after scrolling: " +
+                   str(found_extra))
         except Exception as exc:
             record(f"live-{label}-healthcare-navigation", False, repr(exc))
             try:
