@@ -1,29 +1,20 @@
 """Evidence-backed Kaohsiung clinics omitted by the 2026-10 NHIA snapshot.
 
 These historical NHIA IDs were in a past-contract/end-date review batch, but
-independent public/provider sources still list their original clinic identity
-and location. An old NHI end date is NOT a verified physical closure. Equally,
+current public/provider sources still identify clinics at matching addresses.
+A publicly reported closed clinic is excluded even if its old website remains online. An old NHI end date is NOT a verified physical closure. Equally,
 a third-party current listing is NOT proof of a valid NHI reimbursement contract.
 
 Safety: Browse only. No symptom-to-department classification, no clinical
 recommendation, no map-distance sorting. Always call the clinic to confirm.
-Reviewed: 2026-11-23.
+Reviewed: 2026-11-23. 常安診所 (3507301763) explicitly excluded: user-supplied
+Google Maps screenshot marks the exact 立大路175號 location permanently closed.
 """
 from urllib.parse import urlencode
 
 EVIDENCE_REVIEWED_ON = "2026-11-23"
 
 PUBLIC_OPERATING_CLINICS = (
-    {
-        "facility_id": "3507301763", "name_zh": "常安診所",
-        "name_en": "Chang An Clinic", "district_zh": "左營區",
-        "address_zh": "高雄市左營區立大路175號1樓",
-        "phone": "07-3503551",
-        "care_en": "Internal medicine and general outpatient consultations (provider-advertised)",
-        "care_zh": "內科及一般門診（院所對外公告）",
-        "evidence_url": "https://www.changan-clinic.com/",
-        "directory_url": "https://ppi.tw/clinic/3507301763",
-    },
     {
         "facility_id": "3507321881", "name_zh": "主恩復健科診所",
         "name_en": "Zhu En Rehabilitation Clinic (romanized)",
@@ -47,7 +38,7 @@ PUBLIC_OPERATING_CLINICS = (
         "directory_url": "https://ma.olc.tw/institution/3507011353/",
     },
     {
-        "facility_id": "3507350435", "name_zh": "保順診所",
+        "facility_id": "3507350435", "name_zh": "阮綜合醫療社團法人保順診所",
         "name_en": "Bao Shun Clinic (romanized)",
         "district_zh": "苓雅區",
         "address_zh": "高雄市苓雅區成功一路145號1-5樓",
