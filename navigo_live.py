@@ -903,16 +903,22 @@ def render_live_recommendations(st, tr, zh, selected):
                     setTimeout(jump, 200);
                 }})();
                 </script>""", unsafe_allow_javascript=True)
-        before, after = st.columns(2)
-        if before.button(tr('Previous', '上一頁'), disabled=result['page'] <= 1, key='live_prev'):
-            requested_page = result['page'] - 1
-            fetch_page(requested_page)
-            if st.session_state.get('live_response', {}).get('page') == requested_page:
-                st.session_state['live_scroll_after_pagination'] = True
-            st.rerun()
-        if after.button(tr('Next', '下一頁'), disabled=result['page'] >= result['total_pages'], key='live_next'):
-            requested_page = result['page'] + 1
-            fetch_page(requested_page)
-            if st.session_state.get('live_response', {}).get('page') == requested_page:
-                st.session_state['live_scroll_after_pagination'] = True
-            st.rerun()
+        # Match the clinic-card/map columns above: pagination belongs under
+        # the LEFT clinic cards, never beneath or across the map column.
+        pagination_cards, _pagination_map_space = st.columns([1.15, 1.25], gap='medium')
+        with pagination_cards:
+            before, after = st.columns(2, gap='small')
+            if before.button(tr('Previous', '上一頁'), disabled=result['page'] <= 1,
+                             key='live_prev', use_container_width=True):
+                requested_page = result['page'] - 1
+                fetch_page(requested_page)
+                if st.session_state.get('live_response', {}).get('page') == requested_page:
+                    st.session_state['live_scroll_after_pagination'] = True
+                st.rerun()
+            if after.button(tr('Next', '下一頁'), disabled=result['page'] >= result['total_pages'],
+                            key='live_next', use_container_width=True):
+                requested_page = result['page'] + 1
+                fetch_page(requested_page)
+                if st.session_state.get('live_response', {}).get('page') == requested_page:
+                    st.session_state['live_scroll_after_pagination'] = True
+                st.rerun()
