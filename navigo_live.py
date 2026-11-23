@@ -497,11 +497,11 @@ def render_extra_clinic_options(st, tr, zh, result):
     extra = eligible_extra_clinics(result)
     if not extra:
         return
-    with st.expander(
-        tr('Additional nearby clinic listings (not department-ranked)',
-           '其他診所公開資料（不列入科別排序）'),
-        expanded=True,
-    ):
+    with st.container(border=True):
+        st.markdown('**' + tr(
+            'Additional clinic listings (not department-ranked)',
+            '其他診所公開資料（不列入科別排序）'
+        ) + '**')
         st.caption(tr(
             'These clinics have public listings and service information, but their official '
             'NHIA department records were not linked in the project snapshot. '
