@@ -384,6 +384,16 @@ def render_result_cards(st, tr, zh, result):
                     <div class="facility-badge-num badge-green">{number}</div>
                     <div><div class="facility-name-main">{escape(primary_name)}</div>
                     <div class="facility-name-sub">{escape(secondary_name)}</div>{tag_html}</div></div>''', unsafe_allow_html=True)
+                    if fac.get('nhia_current_contract_end_reported'):
+                        st.warning(tr(
+                            'The current NHIA directory shows a contract/end date for this '
+                            'institution ID (' + str(fac.get('nhia_current_contract_end_date') or '') +
+                            '). This does NOT prove the clinic has closed. Contact the '
+                            'facility to confirm current operations, fees and insurance status.',
+                            '近期健保資料顯示此院所代碼已有合約終止／歇業日期（' +
+                            str(fac.get('nhia_current_contract_end_date') or '') +
+                            '）。這不代表診所一定已停業。就診前請向院所確認營運、費用及健保適用情況。'
+                        ))
                     # Uniform card: all clinics get one service/department panel.
                     # Provider-advertised care is shown only with supported evidence.
                     care = verified_provider_care(fac, zh)
