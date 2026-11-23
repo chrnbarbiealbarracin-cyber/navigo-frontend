@@ -9,14 +9,15 @@ from navigo_other_current_clinics import OTHER_CLINICS
 
 
 class PublicOperatingClinicsTests(unittest.TestCase):
-    def test_five_source_groups_have_unique_ids(self):
+    def test_public_source_groups_have_unique_ids(self):
         added = [c["facility_id"] for c in PUBLIC_OPERATING_CLINICS]
         current = [c["facility_id"] for c in NHIA_NEW_CLINICS]
         current += [c["facility_id"] for c in EXTRA_CLINICS]
         current += [c["id"] for c in OTHER_CLINICS]
-        self.assertEqual(len(added), 4)
-        self.assertEqual(len(set(added)), 4)
+        self.assertEqual(len(added), 3)
+        self.assertEqual(len(set(added)), 3)
         self.assertFalse(set(added).intersection(current))
+        self.assertNotIn("3507301763", added)  # permanently closed on Maps screenshot
         for c in PUBLIC_OPERATING_CLINICS:
             self.assertRegex(c["facility_id"], r"^\d{10}$")
             self.assertTrue(c["evidence_url"].startswith("https://"))
@@ -35,7 +36,7 @@ class PublicOperatingClinicsTests(unittest.TestCase):
         q["selected_district_zh"] = "楠梓區"
         self.assertEqual(browse_public_operating_clinics(q), [])
         q["selected_district_zh"] = None
-        self.assertEqual(len(browse_public_operating_clinics(q)), 4)
+        self.assertEqual(len(browse_public_operating_clinics(q)), 3)
 
     def test_frontend_renders_new_group_separately(self):
         from pathlib import Path
