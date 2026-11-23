@@ -330,13 +330,6 @@ def render_result_cards(st, tr, zh, result):
         focus = None
     with cards:
         with st.container(key='live_result_cards'):
-            st.caption(tr(
-                'Directory based on 2,947 original NHIA department-linked Kaohsiung facilities, '
-                'plus separately evidenced current supplemental clinics integrated into these results. '
-                'Supplemental records have no approved distance coordinates. Confirm services before visiting.',
-                '本目錄以原始 2,947 筆高雄市健保科別對應院所為基礎，並於相同結果中納入另行查核之補充診所。'
-                '補充院所尚無通過檢核的距離座標；就診前請向診所確認實際服務。'
-            ))
             if has_general_options:
                 if result.get('distance_ranking_enabled'):
                     st.caption(tr(
