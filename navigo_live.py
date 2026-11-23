@@ -331,9 +331,11 @@ def render_result_cards(st, tr, zh, result):
     with cards:
         with st.container(key='live_result_cards'):
             st.caption(tr(
-                'Directory based on 2,947 NHIA department-linked Kaohsiung facilities; '
-                'not a complete live clinic list. Confirm services before visiting.',
-                '本目錄收錄 2,947 筆高雄市健保科別對應院所資料，並非完整即時名單；就診前請先向院所確認。'
+                'Directory based on 2,947 original NHIA department-linked Kaohsiung facilities, '
+                'plus separately evidenced current supplemental clinics integrated into these results. '
+                'Supplemental records have no approved distance coordinates. Confirm services before visiting.',
+                '本目錄以原始 2,947 筆高雄市健保科別對應院所為基礎，並於相同結果中納入另行查核之補充診所。'
+                '補充院所尚無通過檢核的距離座標；就診前請向診所確認實際服務。'
             ))
             if has_general_options:
                 if result.get('distance_ranking_enabled'):
@@ -384,6 +386,14 @@ def render_result_cards(st, tr, zh, result):
                     <div class="facility-badge-num badge-green">{number}</div>
                     <div><div class="facility-name-main">{escape(primary_name)}</div>
                     <div class="facility-name-sub">{escape(secondary_name)}</div>{tag_html}</div></div>''', unsafe_allow_html=True)
+                    if fac.get('supplemental_nhia_status_needs_confirmation'):
+                        st.warning(tr(
+                            'This clinic has public evidence of operation, but its historical NHIA ID '
+                            'has an old contract-end record. Confirm the current clinic, NHI coverage '
+                            'and consultation schedule directly before visiting.',
+                            '此診所有公開營運資訊，但原健保院所代碼曾有合約終止紀錄。'
+                            '請就診前向診所確認現行院所代碼、健保資格及門診時間。'
+                        ))
                     if fac.get('nhia_current_contract_end_reported'):
                         st.warning(tr(
                             'The current NHIA directory shows a contract/end date for this '
@@ -408,6 +418,11 @@ def render_result_cards(st, tr, zh, result):
                     elif general_option:
                         care_label = tr('GENERAL OUTPATIENT SERVICE', '一般門診服務')
                         care_name = tr('General outpatient consultation available', '提供一般門診診療服務')
+                        care_services = ''
+                    elif fac.get('supplemental_listed_care_en'):
+                        care_label = tr('PUBLICLY LISTED CARE FOCUS', '公開資料所列服務方向')
+                        care_name = (fac.get('supplemental_listed_care_zh') if zh
+                                     else fac.get('supplemental_listed_care_en'))
                         care_services = ''
                     elif specialties['listed']:
                         care_label = (tr('NAVIGO DIRECTORY CATEGORY (MANUAL OVERRIDE)',
@@ -469,8 +484,12 @@ def render_result_cards(st, tr, zh, result):
                         st.session_state.live_map_focus = fid
                         focus = fid
                     a, b = st.columns(2)
+                    supplemental_source = safe_link(fac.get('supplemental_source_url'))
                     website = safe_link(fac.get('website_url') or fac.get('provider_website_url'))
-                    if website:
+                    if supplemental_source:
+                        a.link_button('🌐 ' + tr('Service / NHIA evidence', '服務／健保資料來源'),
+                                      supplemental_source, use_container_width=True)
+                    elif website:
                         a.link_button('🌐 ' + tr('Official Website', '官方網站'), website, use_container_width=True)
                     else:
                         a.button('🌐 ' + tr('Website unavailable', '未提供官網'), key='live_website_' + fid, disabled=True, use_container_width=True)
@@ -868,10 +887,6 @@ def render_live_recommendations(st, tr, zh, selected):
         if not result.get('items'):
             st.info(tr('No facilities match the current filters. Clear the name/address filter or try All facilities. Keep your reported symptoms accurate; the communication card remains available.', '目前篩選條件沒有相符院所。可清除名稱／地址篩選或選擇全部院所。請保留真實症狀，溝通小卡仍可使用。'))
         render_result_cards(st, tr, zh, result)
-        render_nhia_new_clinic_options(st, tr, zh, result)
-        render_extra_clinic_options(st, tr, zh, result)
-        render_other_current_clinics(st, tr, zh, result)
-        render_public_operating_clinics(st, tr, zh, result)
         if st.session_state.pop('live_scroll_after_pagination', False):
             # Streamlit preserves scroll position across reruns by default.
             # Run a small, static browser-side scroll only after a successful
