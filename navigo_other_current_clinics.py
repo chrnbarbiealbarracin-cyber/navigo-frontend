@@ -59,7 +59,11 @@ def browse_other_active_clinics(result):
     if result.get("facility_type") not in ("all","clinic"):
         return []
     district=result.get("selected_district_zh")
-    return [c for c in OTHER_CLINICS if district is None or district==c["district"]]
+    # Only the three non-TCM listings remain eligible for any future browsing.
+    # Traditional Chinese Medicine is outside the 27 reviewed symptom rules.
+    return [c for c in OTHER_CLINICS
+            if not c["care"].startswith("Traditional Chinese Medicine")
+            and (district is None or district == c["district"])]
 
 
 def maps_link(clinic):
