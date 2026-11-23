@@ -42,8 +42,8 @@ class PublicOperatingClinicsTests(unittest.TestCase):
         from pathlib import Path
         live = (Path(__file__).resolve().parents[1] / "navigo_live.py").read_text(encoding="utf-8")
         self.assertIn("render_result_cards(st, tr, zh, result)", live)
-        self.assertNotIn("\\n        render_public_operating_clinics(st, tr, zh, result)", live)
-        self.assertNotIn("\\n        render_other_current_clinics(st, tr, zh, result)", live)
+        self.assertNotIn("\n        render_public_operating_clinics(st, tr, zh, result)", live)
+        self.assertNotIn("\n        render_other_current_clinics(st, tr, zh, result)", live)
         self.assertIn("supplemental_listed_care_en", live)
 
 
