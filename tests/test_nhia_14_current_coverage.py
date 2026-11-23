@@ -33,6 +33,6 @@ class NewFacilityCoverageTests(unittest.TestCase):
         self.assertNotIn("\n        render_nhia_new_clinic_options(st, tr, zh, result)",source)
         self.assertNotIn("\n        render_extra_clinic_options(st, tr, zh, result)",source)
         self.assertNotIn("\n        render_other_current_clinics(st, tr, zh, result)",source)
-        self.assertIn("2,947 original NHIA department-linked Kaohsiung facilities",source)
+        self.assertNotIn("Directory based on 2,947 original NHIA department-linked",source)
 
 if __name__=="__main__": unittest.main()
