@@ -20,7 +20,7 @@ class NewFacilityCoverageTests(unittest.TestCase):
         q={"facility_type":"all","selected_district_zh":"三民區",
            "selected_symptom_ids":["toothache"],"total":99}
         self.assertEqual({r["id"] for r in browse_other_active_clinics(q)},
-                         {"3807320899","3807320906"})
+                         set())  # Chinese medicine intentionally excluded
         q["facility_type"]="hospital"
         self.assertEqual(browse_other_active_clinics(q),[])
         for r in OTHER_CLINICS:
@@ -30,9 +30,9 @@ class NewFacilityCoverageTests(unittest.TestCase):
         from pathlib import Path
         source=(Path(__file__).resolve().parents[1]/"navigo_live.py").read_text(encoding="utf-8")
         self.assertIn("render_result_cards(st, tr, zh, result)",source)
-        self.assertNotIn("\\n        render_nhia_new_clinic_options(st, tr, zh, result)",source)
-        self.assertNotIn("\\n        render_extra_clinic_options(st, tr, zh, result)",source)
-        self.assertNotIn("\\n        render_other_current_clinics(st, tr, zh, result)",source)
+        self.assertNotIn("\n        render_nhia_new_clinic_options(st, tr, zh, result)",source)
+        self.assertNotIn("\n        render_extra_clinic_options(st, tr, zh, result)",source)
+        self.assertNotIn("\n        render_other_current_clinics(st, tr, zh, result)",source)
         self.assertIn("2,947 original NHIA department-linked Kaohsiung facilities",source)
 
 if __name__=="__main__": unittest.main()
