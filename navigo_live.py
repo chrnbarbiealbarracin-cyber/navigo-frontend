@@ -485,6 +485,58 @@ def render_result_cards(st, tr, zh, result):
         st.caption(tr('Map shows this result page only. Markers represent building-address candidates, not verified entrances.',
                       '地圖僅顯示本頁結果。標記為建物地址候選座標，並非已查核入口。'))
 
+def render_extra_clinic_options(st, tr, zh, result):
+    """Supplemental public clinic listings, separate from NHIA department matches.
+
+    The additional cards are NOT assigned a department code, included in the
+    API's matched counts, or distance-ranked without verified coordinates.
+    They respect symptom / facility type / strict district selections.
+    """
+    from navigo_extra_clinics import eligible_extra_clinics, clinic_maps_url
+
+    extra = eligible_extra_clinics(result)
+    if not extra:
+        return
+    with st.expander(
+        tr('Additional nearby clinic listings (not department-ranked)',
+           '其他診所公開資料（不列入科別排序）'),
+        expanded=True,
+    ):
+        st.caption(tr(
+            'These clinics have public listings and service information, but their official '
+            'NHIA department records were not linked in the project snapshot. '
+            'They are NOT included in the ranked result count. Confirm current services '
+            'and registration directly with the clinic before visiting.',
+            '這些診所有公開院所資料及服務資訊，但本研究資料快照未能對應其健保登錄科別。'
+            '以下院所不列入科別推薦數量及距離排序；就醫前請先向診所確認服務及掛號資訊。',
+        ))
+        for extra_fac in extra:
+            with st.container(border=True):
+                name = extra_fac['name_zh'] if zh else extra_fac['name_en']
+                subname = extra_fac['name_en'] if zh else extra_fac['name_zh']
+                st.markdown('**' + name + '** · ' + subname)
+                st.caption(
+                    tr('Additional clinic listing · not an NHIA department match',
+                       '其他診所公開資訊 · 非健保登錄科別比對結果')
+                )
+                st.markdown('**' + tr('PUBLICLY LISTED CARE FOCUS', '公開資料所列服務方向') + '**')
+                st.write(extra_fac['focus_zh'] if zh else extra_fac['focus_en'])
+                st.caption(extra_fac['services_zh'] if zh else extra_fac['services_en'])
+                st.write('📍 ' + extra_fac['address_zh'])
+                st.write('☎️ ' + extra_fac['phone'])
+                a, b = st.columns(2)
+                a.link_button(
+                    tr('Google Maps', 'Google 地圖'),
+                    clinic_maps_url(extra_fac),
+                    use_container_width=True,
+                )
+                b.link_button(
+                    tr('Service information', '服務資訊來源'),
+                    extra_fac['evidence_urls'][0],
+                    use_container_width=True,
+                )
+
+
 def render_manual_area_selection(st, tr, zh):
     """Optional GPS-denial fallback; no real user location or consent required.
 
@@ -685,6 +737,7 @@ def render_live_recommendations(st, tr, zh, selected):
         if not result.get('items'):
             st.info(tr('No facilities match the current filters. Clear the name/address filter or try All facilities. Keep your reported symptoms accurate; the communication card remains available.', '目前篩選條件沒有相符院所。可清除名稱／地址篩選或選擇全部院所。請保留真實症狀，溝通小卡仍可使用。'))
         render_result_cards(st, tr, zh, result)
+        render_extra_clinic_options(st, tr, zh, result)
         if st.session_state.pop('live_scroll_after_pagination', False):
             # Streamlit preserves scroll position across reruns by default.
             # Run a small, static browser-side scroll only after a successful
