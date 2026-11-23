@@ -625,6 +625,40 @@ def render_manual_area_selection(st, tr, zh):
                       '此行政區通過檢核的地址座標較少，距離估算可能有較大誤差。'))
     return area_request_parameters(selected_type, selected, origin)
 
+def render_other_current_clinics(st, tr, zh, result):
+    """Browse current NHIA clinics not supported by the 27 symptom rules."""
+    from navigo_other_current_clinics import browse_other_active_clinics, maps_link, AS_OF
+    options = browse_other_active_clinics(result)
+    if not options:
+        return
+    with st.expander(
+        tr('Other current clinics (not symptom-matched)',
+           '其他目前登錄診所（非症狀推薦）'),
+        expanded=False,
+    ):
+        st.caption(tr(
+            'These clinics appear in the current NHIA medical-institution master, '
+            'but their listed care is outside or not linked to Navigo\'s 27-rule departments. '
+            'They are provided for browsing, NOT as symptom-specific matches or ranked results. '
+            'Verify services and opening hours before visiting.',
+            '以下診所列於近期健保醫事機構名冊，但其科別不屬於或尚未對應 NAVIGO 的 27 項規則。'
+            '此處僅供查閱，非症狀推薦或距離排序；就醫前請確認服務與看診時間。'
+        ))
+        st.caption(tr('Government institution snapshot: ' + AS_OF,
+                      '政府院所資料快照：' + AS_OF))
+        for clinic in options:
+            with st.container(border=True):
+                st.markdown('**' + clinic['name'] + '**')
+                st.caption('NHIA ID: ' + clinic['id'] + ' · ' + clinic['district'])
+                st.write(clinic['care_zh'] if zh else clinic['care'])
+                st.write('📍 ' + clinic['address'])
+                a, b = st.columns(2)
+                a.link_button(tr('Google Maps', 'Google 地圖'), maps_link(clinic),
+                              use_container_width=True)
+                b.link_button(tr('Public listing', '公開資料'), clinic['source'],
+                              use_container_width=True)
+
+
 def render_live_recommendations(st, tr, zh, selected):
     with st.container(border=True):
         st.subheader(tr('Healthcare matching how you feel', '依您的不適尋找醫療資源'))
@@ -778,6 +812,7 @@ def render_live_recommendations(st, tr, zh, selected):
         render_result_cards(st, tr, zh, result)
         render_nhia_new_clinic_options(st, tr, zh, result)
         render_extra_clinic_options(st, tr, zh, result)
+        render_other_current_clinics(st, tr, zh, result)
         if st.session_state.pop('live_scroll_after_pagination', False):
             # Streamlit preserves scroll position across reruns by default.
             # Run a small, static browser-side scroll only after a successful
