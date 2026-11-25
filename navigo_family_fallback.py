@@ -36,6 +36,13 @@ def apply_family_fallback(html):
             '''if(r.familyFallback&&keepOriginal)state.familyFallbackNotes.add(r.raw);
       else if(r.matchOk&&r.ids.length)state.familyFallbackNotes.delete(r.raw);
       if(keepOriginal){if(!state.customNotes.includes(r.raw))''')
+    replace("document.getElementById('symptom-search-input').value='';dismissAiConfirm();renderSymptomGrids();renderBilingualCard();",
+            """if(addMatches&&!keepOriginal){
+        document.getElementById('symptom-search-input').value='';
+        dismissAiConfirm();
+      }
+      renderSymptomGrids();
+      renderBilingualCard();""")
     replace('function dismissAiConfirm(){', '''function hasFamilyFallback(){return state.customNotes.some(note=>state.familyFallbackNotes.has(note));}
     function browseFamilyFallback(){
       if(reviewedConcern?.familyFallback)acceptConcern(false,true);
