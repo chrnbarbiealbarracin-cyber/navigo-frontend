@@ -64,7 +64,7 @@ def apply_family_fallback(html):
     # Simplify only the AI concern confirmation controls; reuse existing acceptance and fallback behavior.
     replace("""${matched.length?`<button type="button" onclick="acceptConcern(true,true)" class="btn-primary-teal px-3 py-2 rounded-xl text-xs font-extrabold">${zh?'確認症狀並保留原文':'Confirm & keep original'}</button><button type="button" onclick="acceptConcern(true,false)" class="px-3 py-2 rounded-xl border border-softBorder bg-white text-xs font-bold">${zh?'僅加入建議症狀':'Add suggested symptoms only'}</button>`:''}<button type="button" onclick="acceptConcern(false,true)" class="px-3 py-2 rounded-xl border border-softBorder bg-white text-xs font-bold">${zh?'僅保留原始描述與翻譯':'Keep original & translation only'}</button>""",
             """<button type="button" onclick="acceptConcern(${matched.length>0},true)" class="btn-primary-teal w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-extrabold"><span aria-hidden="true">✓</span>${matched.length?(zh?'確認症狀':'Confirm Symptoms'):(zh?'確認描述':'Confirm Description')}</button><p class="w-full rounded-xl bg-pastelMint px-3 py-3 text-xs font-medium text-tealDark leading-relaxed text-center">${matched.length?(zh?'加入症狀，並將原文及翻譯保留於雙語就醫溝通卡。':'Adds symptoms and keeps your original text and translation in your bilingual card.'):(zh?'將原始描述及您確認的翻譯保留在雙語就醫溝通卡中。':'Keeps your original text and translation in your bilingual card.')}</p>""")
-    return apply_approved_ui(html)
+    return apply_map_recenter(apply_approved_ui(html))
 
 
 def apply_approved_ui(html):
@@ -93,5 +93,20 @@ def apply_approved_ui(html):
     for old, new in pairs:
         if html.count(old) != 1:
             raise ValueError('Unexpected approved UI integration anchor: ' + old[:80])
+        html = html.replace(old, new, 1)
+    return html
+
+
+
+def apply_map_recenter(html):
+    """Add a map-only recenter control that reuses the opted-in GPS position."""
+    pairs = [
+        ("function initMapIfNeeded() {", "function syncMapRecenterLabel() {\n      const button = document.getElementById('navigo-map-recenter');\n      if (!button) return;\n      const label = state.lang === 'zh' ? '回到我的位置' : 'Back to my location';\n      button.title = label;\n      button.setAttribute('aria-label', label);\n    }\n\n    function addMapRecenterControl() {\n      const control = L.control({position: 'topright'});\n      control.onAdd = function () {\n        const wrap = L.DomUtil.create('div', 'leaflet-bar');\n        const button = L.DomUtil.create('button', '', wrap);\n        button.id = 'navigo-map-recenter';\n        button.type = 'button';\n        button.style.cssText = 'width:40px;height:40px;display:grid;place-items:center;background:#fff;color:#126B64;border:0;border-radius:3px;cursor:pointer;touch-action:manipulation;';\n        button.innerHTML = '<svg aria-hidden=\"true\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"7\"/><circle cx=\"12\" cy=\"12\" r=\"2.5\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 2v3m0 14v3M2 12h3m14 0h3\"/></svg>';\n        L.DomEvent.disableClickPropagation(wrap);\n        L.DomEvent.disableScrollPropagation(wrap);\n        L.DomEvent.on(button, 'click', function (event) {\n          L.DomEvent.stop(event);\n          if (!state.useMyLocation || !gpsPosition) {\n            showToast(state.lang === 'zh' ? '請先啟用「使用我的位置」。' : 'Please enable Use My Location first.');\n            return;\n          }\n          leafletMap.closePopup();\n          leafletMap.invalidateSize({pan:false});\n          leafletMap.setView([gpsPosition.lat, gpsPosition.lng], 16, {animate:false});\n        });\n        return wrap;\n      };\n      control.addTo(leafletMap);\n      syncMapRecenterLabel();\n    }\n\n    function initMapIfNeeded() {"),
+        ("}).addTo(leafletMap);\n    }\n\n    function setFacilityType(type)", "}).addTo(leafletMap);\n      addMapRecenterControl();\n    }\n\n    function setFacilityType(type)"),
+        ("document.documentElement.lang = isZh ? 'zh-Hant' : 'en';", "document.documentElement.lang = isZh ? 'zh-Hant' : 'en';\n      syncMapRecenterLabel();"),
+    ]
+    for old, new in pairs:
+        if html.count(old) != 1:
+            raise ValueError('Unexpected map recenter integration anchor: ' + old[:80])
         html = html.replace(old, new, 1)
     return html
